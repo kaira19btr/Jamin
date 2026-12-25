@@ -399,7 +399,7 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
               <span className="font-semibold text-surface-muted dark:text-sky-glow">
                 {kpi.label}
               </span>
-              <span className="font-display text-display-md text-primary dark:text-white tabular-nums">
+              <span className="font-display text-display-stat text-primary dark:text-white tabular-nums">
                 {kpi.display === '<5' ? '<5' : <AnimatedNumber value={kpi.value} suffix={kpi.suffix} />}
               </span>
               <span className="text-surface-muted dark:text-slate-200">{kpi.sub}</span>

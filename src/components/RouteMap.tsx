@@ -13,6 +13,7 @@ interface RouteMapProps {
   routes: RouteEvaluation[];
   daysRemaining: number;
   deadlineLabel: string;
+  closedDateLabel?: string;
   onSelectRoute: (route: RouteEvaluation) => void;
   selectedRouteId?: RouteId;
 }
@@ -21,16 +22,19 @@ export const RouteMap: React.FC<RouteMapProps> = ({
   routes,
   daysRemaining,
   deadlineLabel,
+  closedDateLabel,
   onSelectRoute,
   selectedRouteId,
 }) => {
+  const isClosed = Boolean(closedDateLabel);
   const clampedDays = Math.max(0, Math.min(14, daysRemaining));
   const ringRadius = 46;
   const circumference = 2 * Math.PI * ringRadius;
-  const progress = Math.max(0.08, Math.min(1, clampedDays / 14));
+  const progress = isClosed ? 1 : Math.max(0.08, Math.min(1, clampedDays / 14));
   const strokeDashoffset = circumference * (1 - progress);
-  const ringColor =
-    daysRemaining < 0
+  const ringColor = isClosed
+    ? '#10B981'
+    : daysRemaining < 0
       ? '#EF4444'
       : daysRemaining < 3
         ? '#EDB104'
@@ -55,13 +59,17 @@ export const RouteMap: React.FC<RouteMapProps> = ({
           </div>
         </div>
 
-        {/* Live Deadline Ring */}
+        {/* Live Deadline Ring (stops on closed ticket) */}
         <div className="flex items-center gap-4 cmd-subsurface px-4 py-3 shrink-0">
           <svg
             viewBox="0 0 112 112"
             className="w-24 h-24 shrink-0"
             role="img"
-            aria-label={`Sisa waktu ${Math.abs(daysRemaining)} hari`}
+            aria-label={
+              isClosed
+                ? `Tiket selesai pada ${closedDateLabel}`
+                : `Sisa waktu ${Math.abs(daysRemaining)} hari`
+            }
           >
             <circle
               cx="56"
@@ -84,33 +92,58 @@ export const RouteMap: React.FC<RouteMapProps> = ({
               transform="rotate(-90 56 56)"
               className="transition-all duration-500"
             />
-            <text
-              x="56"
-              y="54"
-              textAnchor="middle"
-              fill="currentColor"
-              className="text-primary dark:text-white font-bold"
-              fontSize="20"
-            >
-              {Math.abs(daysRemaining)}
-            </text>
-            <text
-              x="56"
-              y="72"
-              textAnchor="middle"
-              fill="currentColor"
-              className="text-surface-muted dark:text-slate-300"
-              fontSize="12"
-            >
-              {daysRemaining < 0 ? 'hari lewat' : 'hari'}
-            </text>
+            {isClosed ? (
+              <>
+                <path
+                  d="M42 54 L52 64 L72 42"
+                  fill="none"
+                  stroke="#10B981"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <text
+                  x="56"
+                  y="80"
+                  textAnchor="middle"
+                  fill="currentColor"
+                  className="text-emerald-600 dark:text-emerald-300 font-semibold"
+                  fontSize="11"
+                >
+                  Selesai
+                </text>
+              </>
+            ) : (
+              <>
+                <text
+                  x="56"
+                  y="54"
+                  textAnchor="middle"
+                  fill="currentColor"
+                  className="text-primary dark:text-white font-bold"
+                  fontSize="20"
+                >
+                  {Math.abs(daysRemaining)}
+                </text>
+                <text
+                  x="56"
+                  y="72"
+                  textAnchor="middle"
+                  fill="currentColor"
+                  className="text-surface-muted dark:text-slate-300"
+                  fontSize="12"
+                >
+                  {daysRemaining < 0 ? 'hari lewat' : 'hari'}
+                </text>
+              </>
+            )}
           </svg>
           <div>
             <span className="text-surface-muted dark:text-sky-glow block font-medium">
-              Tenggat Tiket
+              {isClosed ? 'Status Tiket' : 'Tenggat Tiket'}
             </span>
             <span className="font-headline text-headline-sm text-primary dark:text-white tabular-nums">
-              {deadlineLabel}
+              {isClosed ? `Selesai ${closedDateLabel}` : deadlineLabel}
             </span>
           </div>
         </div>

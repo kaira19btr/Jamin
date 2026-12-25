@@ -328,7 +328,7 @@ export const PetaHambatanPage: React.FC<PetaHambatanPageProps> = ({
             <span className="font-semibold text-surface-muted dark:text-sky-glow">
               {kpi.title}
             </span>
-            <span className="font-display text-display-md text-primary dark:text-white tabular-nums">
+            <span className="font-display text-display-stat text-primary dark:text-white tabular-nums">
               {kpi.display === '<5' ? (
                 '<5'
               ) : (

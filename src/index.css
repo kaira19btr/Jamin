@@ -79,6 +79,25 @@
   --text-display-lg-mobile--letter-spacing: -0.015rem;
   --text-display-lg-mobile--font-weight: 700;
 
+  --text-display-md: 2rem;
+  --text-display-md--line-height: 2.5rem;
+  --text-display-md--letter-spacing: -0.02rem;
+  --text-display-md--font-weight: 700;
+
+  --text-display-md-mobile: 1.625rem;
+  --text-display-md-mobile--line-height: 2.1rem;
+  --text-display-md-mobile--letter-spacing: -0.015rem;
+  --text-display-md-mobile--font-weight: 700;
+
+  --text-display-sm: 1.5rem;
+  --text-display-sm--line-height: 2rem;
+  --text-display-sm--font-weight: 700;
+
+  --text-display-stat: 2.25rem;
+  --text-display-stat--line-height: 2.6rem;
+  --text-display-stat--letter-spacing: -0.025rem;
+  --text-display-stat--font-weight: 700;
+
   --text-headline-lg: 2rem;
   --text-headline-lg--line-height: 2.5rem;
   --text-headline-lg--letter-spacing: -0.015rem;
@@ -140,6 +159,73 @@
   html.dark body {
     background: radial-gradient(circle at 20% 0%, #0a2a5e 0%, #041438 45%, #020a1c 100%);
     color: #eef4fc;
+  }
+
+  /* Thin subtle scrollbars across the entire app (light & dark) */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(4, 48, 95, 0.4) transparent;
+  }
+
+  html.dark * {
+    scrollbar-color: rgba(56, 189, 248, 0.35) rgba(3, 13, 34, 0.55);
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  html.dark *::-webkit-scrollbar-track {
+    background: rgba(3, 13, 34, 0.45);
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: rgba(4, 48, 95, 0.35);
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(4, 48, 95, 0.55);
+  }
+
+  html.dark *::-webkit-scrollbar-thumb {
+    background-color: rgba(56, 189, 248, 0.32);
+    border-radius: 9999px;
+  }
+
+  html.dark *::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(56, 189, 248, 0.52);
+  }
+}
+
+/* Explicit responsive display typography guarantees (Tailwind v4 safe) */
+@layer utilities {
+  .text-display-md {
+    font-size: 1.625rem; /* 26px mobile */
+    line-height: 2.1rem;
+    letter-spacing: -0.015rem;
+    font-weight: 700;
+  }
+
+  @media (min-width: 768px) {
+    .text-display-md {
+      font-size: 2rem; /* 32px desktop */
+      line-height: 2.5rem;
+      letter-spacing: -0.02rem;
+    }
+  }
+
+  .text-display-stat {
+    font-size: 2.25rem; /* 36px bold */
+    line-height: 2.6rem;
+    letter-spacing: -0.025rem;
+    font-weight: 700;
   }
 }
 

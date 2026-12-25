@@ -95,7 +95,7 @@ const Shield2DFallback: React.FC<{ visualState: ShieldVisualState }> = ({
   return (
     <div className="relative w-full h-full flex items-center justify-center">
       <div
-        className={`w-48 h-48 sm:w-56 sm:h-56 rounded-full blur-2xl ${
+        className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-52 h-52 sm:w-60 sm:h-60 rounded-full blur-2xl pointer-events-none ${
           isCrack ? 'opacity-70 animate-soft-glow' : isOrbit ? 'opacity-65' : 'opacity-50'
         }`}
         style={{ background: primaryColor }}
@@ -103,7 +103,7 @@ const Shield2DFallback: React.FC<{ visualState: ShieldVisualState }> = ({
       />
       <svg
         viewBox="0 0 280 280"
-        className="w-56 h-56 sm:w-64 sm:h-64 relative z-10 drop-shadow-2xl"
+        className="w-56 h-56 sm:w-64 sm:h-64 relative z-10 drop-shadow-2xl shrink-0"
         role="img"
         aria-label={`Perisai Inti Jaminan status ${visualState}`}
       >
@@ -144,7 +144,7 @@ const Shield2DFallback: React.FC<{ visualState: ShieldVisualState }> = ({
         )}
 
         {/* Separated/rejoining shield body */}
-        <g transform={isCrack ? 'translate(-4, -3)' : ''}>
+        <g transform={isCrack ? 'translate(-2, -2)' : ''}>
           <path
             d="M140 24 C188 32 224 48 224 80 C224 158 192 214 140 252 C88 214 56 158 56 80 C56 48 92 32 140 24 Z"
             fill="url(#shield2dBody)"
@@ -179,7 +179,30 @@ const Shield2DFallback: React.FC<{ visualState: ShieldVisualState }> = ({
               strokeLinejoin="round"
             />
           </g>
+        ) : isOrbit ? (
+          /* Centered progress icon for Diproses (never checkmark) */
+          <g transform="translate(140 138)">
+            <g className="animate-radar-spin">
+              <circle
+                cx="0"
+                cy="0"
+                r="32"
+                fill="none"
+                stroke="rgba(86,194,255,0.28)"
+                strokeWidth="8"
+              />
+              <path
+                d="M 0 -32 A 32 32 0 1 1 -28 15"
+                fill="none"
+                stroke="#EDB104"
+                strokeWidth="8"
+                strokeLinecap="round"
+              />
+              <circle cx="0" cy="-32" r="5" fill="#FFE066" />
+            </g>
+          </g>
         ) : (
+          /* Checkmark shown ONLY when Aktif or Pulih */
           <path
             d="M110 138 L132 160 L174 114"
             fill="none"

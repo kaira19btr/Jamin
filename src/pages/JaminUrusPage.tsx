@@ -297,7 +297,11 @@ export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
               }`}
             >
               Status Tiket: {getTicketStatusLabel(currentTicket.status)}
-              {isOverdue ? ` (${formatDaysCountdownId(daysRemaining)})` : ''}
+              {isClosed && currentTicket.decision?.decidedAt
+                ? ` · Selesai ${formatDateId(currentTicket.decision.decidedAt)}`
+                : isOverdue
+                  ? ` (${formatDaysCountdownId(daysRemaining)})`
+                  : ''}
             </span>
 
             <span
@@ -381,6 +385,11 @@ export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
         routes={evaluation.routes}
         daysRemaining={daysRemaining}
         deadlineLabel={formatDateId(currentTicket.deadline)}
+        closedDateLabel={
+          isClosed && currentTicket.decision?.decidedAt
+            ? formatDateId(currentTicket.decision.decidedAt)
+            : undefined
+        }
         onSelectRoute={handleSelectRoute}
         selectedRouteId={selectedRouteId}
       />
@@ -418,8 +427,17 @@ export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {PROGRESS_STAGES.map((stage, idx) => {
-                const done = idx < currentStageIndex || isClosed;
-                const active = idx === currentStageIndex && !isClosed;
+                const allDocsChecked = currentTicket.checklist.every((c) => c.checked);
+                const stage3Completed =
+                  currentTicket.currentStage === 'Usulkan' && allDocsChecked;
+                const done =
+                  idx < currentStageIndex ||
+                  (idx === 2 && stage3Completed) ||
+                  isClosed;
+                const active =
+                  !done &&
+                  !isClosed &&
+                  (stage3Completed ? idx === 3 : idx === currentStageIndex);
                 return (
                   <button
                     key={stage}

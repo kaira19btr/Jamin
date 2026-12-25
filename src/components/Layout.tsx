@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
@@ -84,6 +84,19 @@ export const Layout: React.FC<LayoutProps> = ({
   const [speaking, setSpeaking] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
+  // Close mobile "Lainnya" menu with Escape key
+  useEffect(() => {
+    if (!moreMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setMoreMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [moreMenuOpen]);
+
   const handleToggleSpeech = () => {
     if (speaking) {
       stopSpeaking();
@@ -94,34 +107,30 @@ export const Layout: React.FC<LayoutProps> = ({
     }
   };
 
-  const roleFilteredNav = NAV_ITEMS.filter((item) =>
+  // Mode Mudah enlarges and simplifies panels, but NEVER hides pages the role can access
+  const visibleNavItems = NAV_ITEMS.filter((item) =>
     item.allowedRoles.includes(role)
   );
-  const visibleNavItems = easyMode
-    ? roleFilteredNav.filter((item) =>
-        ['beranda', 'jamin-cek', 'jamin-urus', 'jamin-jaga', 'bantuan'].includes(item.route)
-      )
-    : roleFilteredNav;
 
   // Mobile primary bottom bar: Beranda, Cek, Urus, Jaga, Lainnya
   const mobilePrimaryRoutes: PageRoute[] = ['beranda', 'jamin-cek', 'jamin-urus', 'jamin-jaga'];
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row cmd-grid-bg overflow-x-clip">
-      {/* Desktop/Tablet Left Sidebar: icon-only at 768–1279px (md), full at >=1280px (xl) */}
+      {/* Desktop/Tablet Left Sidebar: icon-only at 768–1279px (md), full at >=1280px (xl), fits 768px height */}
       <aside
         aria-label="Navigasi samping"
-        className="hidden md:flex flex-col md:w-20 xl:w-72 shrink-0 sticky top-0 h-screen overflow-y-auto border-r border-outline-variant dark:border-sky-glow/20 bg-surface dark:bg-[#030f29] md:px-2 xl:px-4 py-5 gap-4 z-30"
+        className="hidden md:flex flex-col md:w-20 xl:w-72 shrink-0 sticky top-0 h-screen overflow-y-auto border-r border-outline-variant dark:border-sky-glow/20 bg-surface dark:bg-[#030f29] md:px-2 xl:px-3.5 py-2.5 gap-2 z-30"
       >
         {/* Brand */}
         <button
           type="button"
           onClick={() => onNavigate('beranda')}
           title="JAMIN Palembang"
-          className="flex items-center justify-center xl:justify-start gap-3 px-2 min-h-[48px] rounded-xl cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-gold"
+          className="flex items-center justify-center xl:justify-start gap-2.5 px-2 min-h-[42px] rounded-xl cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-gold shrink-0"
         >
-          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-navy to-blue border border-sky-glow/40 flex items-center justify-center text-gold shadow-lg shrink-0">
-            <ShieldCheck className="w-6 h-6" aria-hidden="true" />
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-navy to-blue border border-sky-glow/40 flex items-center justify-center text-gold shadow-lg shrink-0">
+            <ShieldCheck className="w-5 h-5" aria-hidden="true" />
           </div>
           <div className="hidden xl:block min-w-0">
             <span className="font-display text-headline-md text-primary dark:text-white tracking-tight block leading-none">
@@ -133,12 +142,12 @@ export const Layout: React.FC<LayoutProps> = ({
           </div>
         </button>
 
-        {/* Role Switcher (full on xl, compact select icon trigger on md) */}
-        <div className="hidden xl:flex cmd-subsurface p-2 flex-col gap-2">
-          <span className="px-2 text-[16px] font-semibold text-surface-muted dark:text-slate-200">
+        {/* Role Switcher (compact so entire sidebar fits comfortably at 1366x768) */}
+        <div className="hidden xl:flex cmd-subsurface p-1.5 flex-col gap-1 shrink-0">
+          <span className="px-2 text-[16px] leading-tight font-semibold text-surface-muted dark:text-slate-200">
             Peran Aktif
           </span>
-          <div className="grid grid-cols-1 gap-1.5" role="group" aria-label="Pilih peran">
+          <div className="grid grid-cols-1 gap-1" role="group" aria-label="Pilih peran">
             {ROLE_OPTIONS.map((opt) => {
               const active = role === opt.id;
               return (
@@ -147,7 +156,7 @@ export const Layout: React.FC<LayoutProps> = ({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setRole(opt.id)}
-                  className={`min-h-[48px] px-3 rounded-lg font-semibold text-left cursor-pointer transition-colors ${
+                  className={`min-h-[38px] px-3 rounded-lg font-semibold text-left cursor-pointer transition-colors ${
                     active
                       ? 'cmd-btn-gold'
                       : 'text-primary dark:text-slate-100 hover:bg-surface dark:hover:bg-blue/30'
@@ -161,7 +170,7 @@ export const Layout: React.FC<LayoutProps> = ({
         </div>
 
         {/* Navigation Links */}
-        <nav aria-label="Navigasi utama" className="flex flex-col gap-1.5">
+        <nav aria-label="Navigasi utama" className="flex flex-col gap-1">
           {visibleNavItems.map(({ route, label, Icon }) => {
             const active = currentRoute === route;
             return (
@@ -172,7 +181,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 aria-label={label}
                 aria-current={active ? 'page' : undefined}
                 onClick={() => onNavigate(route)}
-                className={`min-h-[48px] md:px-0 xl:px-3 rounded-xl flex items-center justify-center xl:justify-start gap-3 font-semibold text-left cursor-pointer transition-all ${
+                className={`min-h-[42px] md:px-0 xl:px-3 rounded-xl flex items-center justify-center xl:justify-start gap-2.5 font-semibold text-left cursor-pointer transition-all ${
                   active
                     ? 'bg-primary text-white dark:bg-blue/70 dark:border dark:border-sky-glow/50 shadow-md'
                     : 'text-on-surface dark:text-slate-100 hover:bg-surface-container dark:hover:bg-blue/25'
@@ -186,13 +195,13 @@ export const Layout: React.FC<LayoutProps> = ({
         </nav>
 
         {/* Bottom Emergency, Mode Presentasi & Pengaturan Demo */}
-        <div className="mt-auto flex flex-col gap-2 pt-3 border-t border-outline-variant dark:border-sky-glow/20">
+        <div className="mt-auto flex flex-col gap-1.5 pt-2 border-t border-outline-variant dark:border-sky-glow/20 shrink-0">
           <button
             type="button"
             title="Darurat"
             aria-label="Darurat"
             onClick={() => setEmergencyOpen(true)}
-            className="min-h-[48px] w-full px-2 xl:px-4 rounded-xl bg-error text-white font-semibold flex items-center justify-center gap-2 cursor-pointer hover:brightness-110 shadow-lg"
+            className="min-h-[42px] w-full px-2 xl:px-3 rounded-xl bg-error text-white font-semibold flex items-center justify-center gap-2 cursor-pointer hover:brightness-110 shadow-lg"
           >
             <AlertTriangle className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span className="hidden xl:inline">Darurat</span>
@@ -203,7 +212,7 @@ export const Layout: React.FC<LayoutProps> = ({
             title="Mode Presentasi"
             aria-label="Mode Presentasi"
             onClick={() => setPresentationOpen(true)}
-            className="min-h-[48px] w-full px-2 xl:px-4 rounded-xl border border-gold/70 text-primary dark:text-gold font-semibold flex items-center justify-center gap-2 cursor-pointer hover:bg-surface-warm dark:hover:bg-amber-950/40"
+            className="min-h-[42px] w-full px-2 xl:px-3 rounded-xl border border-gold/70 text-primary dark:text-gold font-semibold flex items-center justify-center gap-2 cursor-pointer hover:bg-surface-warm dark:hover:bg-amber-950/40"
           >
             <Presentation className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span className="hidden xl:inline">Mode Presentasi</span>
@@ -214,7 +223,7 @@ export const Layout: React.FC<LayoutProps> = ({
             title="Pengaturan Demo"
             aria-label="Pengaturan Demo"
             onClick={() => setDemoSettingsOpen(true)}
-            className="min-h-[48px] w-full px-2 xl:px-4 rounded-xl border border-outline-variant dark:border-sky-glow/25 text-primary dark:text-sky-glow font-semibold flex items-center justify-center gap-2 cursor-pointer hover:bg-surface-container dark:hover:bg-blue/30"
+            className="min-h-[42px] w-full px-2 xl:px-3 rounded-xl border border-outline-variant dark:border-sky-glow/25 text-primary dark:text-sky-glow font-semibold flex items-center justify-center gap-2 cursor-pointer hover:bg-surface-container dark:hover:bg-blue/30"
           >
             <Settings2 className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span className="hidden xl:inline">Pengaturan Demo</span>
@@ -445,12 +454,15 @@ export const Layout: React.FC<LayoutProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="lainnya-menu-title"
-            className="fixed inset-0 z-[100] bg-black/70 flex items-center justify-center p-4"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setMoreMenuOpen(false);
-            }}
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4"
           >
-            <div className="w-full max-w-sm bg-surface dark:bg-[#06183b] text-on-surface dark:text-white rounded-2xl border border-sky-glow/30 p-5 flex flex-col gap-3 shadow-2xl animate-page-enter">
+            <button
+              type="button"
+              aria-label="Tutup menu lainnya"
+              onClick={() => setMoreMenuOpen(false)}
+              className="fixed inset-0 bg-black/70 cursor-pointer border-0"
+            />
+            <div className="relative z-10 w-full max-w-sm bg-surface dark:bg-[#06183b] text-on-surface dark:text-white rounded-2xl border border-sky-glow/30 p-5 flex flex-col gap-3 shadow-2xl animate-page-enter">
               <div className="flex items-center justify-between gap-2 border-b border-outline-variant dark:border-sky-glow/20 pb-3">
                 <h2
                   id="lainnya-menu-title"

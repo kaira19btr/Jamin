@@ -373,11 +373,7 @@ export const JaminCekPage: React.FC<JaminCekPageProps> = ({ onNavigate }) => {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {patientAlarms.map((alm) => {
-              const effectiveDate =
-                alm.snoozedUntil && alm.snoozedUntil > alm.visitDate
-                  ? alm.snoozedUntil
-                  : alm.visitDate;
-              const daysLeft = diffDays(currentDate, effectiveDate);
+              const daysLeft = diffDays(currentDate, alm.visitDate);
               const urgent = daysLeft < 3;
               return (
                 <div
@@ -405,11 +401,16 @@ export const JaminCekPage: React.FC<JaminCekPageProps> = ({ onNavigate }) => {
                           ? 'Jadwal sudah dekat! Tetap berangkat dan cek status di bawah.'
                           : 'Biarkan alarm aktif agar Mesin Waktu memicu pengingat otomatis.',
                         responsible: `Pasien & ${activePatient.companion}`,
-                        deadline: `${formatDateId(effectiveDate)} pukul ${alm.visitTime}`,
+                        deadline: `${formatDateId(alm.visitDate)} pukul ${alm.visitTime}`,
                         history: [
-                          { date: formatDateId(alm.visitDate), text: 'Jadwal kontrol awal.' },
+                          { date: formatDateId(alm.visitDate), text: 'Jadwal terapi tetap (tidak berubah saat pengingat ditunda).' },
                           ...(alm.snoozedUntil
-                            ? [{ date: formatDateId(alm.snoozedUntil), text: 'Alarm ditunda sementara.' }]
+                            ? [
+                                {
+                                  date: formatDateId(alm.snoozedUntil),
+                                  text: `Diingatkan lagi ${formatDateId(alm.snoozedUntil)}.`,
+                                },
+                              ]
                             : []),
                         ],
                       })
@@ -433,14 +434,15 @@ export const JaminCekPage: React.FC<JaminCekPageProps> = ({ onNavigate }) => {
                     <p className="text-surface-muted dark:text-slate-200 inline-flex items-center gap-2 tabular-nums">
                       <CalendarClock className="w-4 h-4 text-gold shrink-0" aria-hidden="true" />
                       <span>
-                        {formatDateId(effectiveDate)} · Pukul {alm.visitTime} WIB
+                        {formatDateId(alm.visitDate)} · Pukul {alm.visitTime} WIB
                       </span>
                     </p>
                     <p className="text-surface-muted dark:text-slate-300 inline-flex items-center gap-2">
                       <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
                       <span>
-                        Ingatkan {alm.reminderDaysBefore} hari sebelumnya
-                        {alm.snoozedUntil ? ' (ditunda)' : ''}
+                        {alm.snoozedUntil
+                          ? `Diingatkan lagi ${formatDateId(alm.snoozedUntil)}`
+                          : `Ingatkan ${alm.reminderDaysBefore} hari sebelumnya`}
                       </span>
                     </p>
                   </button>

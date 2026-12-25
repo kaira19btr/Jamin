@@ -112,38 +112,41 @@ function p(
 }
 
 /**
- * 24 fictional patients: 14 Merah (routine therapy, 2x/week), 10 Kuning (periodic check-ups, monthly).
+ * 24 fictional patients: 14 Merah (routine therapy, 2x/week), 6 Kuning (periodic check-ups, monthly), 4 Hijau (no routine therapy, as needed).
  * Every aktif + 4/4 complete patient has stage 'selesai'.
+ * task-2 ("Bukti kondisi keluarga") strictly matches checklist['bukti-keluarga'] on every ticket.
  * Strictly nicknames + anonymous case codes (K-001..K-024) — NO NIK, NO diagnosis, NO PIN/OTP.
  */
 export const INITIAL_PATIENTS: PatientRecord[] = [
-  // 14 Merah
-  p(1, 'Bu Rini', 'Kecamatan 1', 'merah', 'Dita', 'nonaktif', '2027-03-01', false, '2027-03-04', '08.00', 'kelurahan', 2, 2),
-  p(2, 'Pak Hendra', 'Kecamatan 1', 'merah', 'Dita', 'nonaktif', '2026-11-10', false, '2027-03-06', '09.00', 'faskes', 2, 1),
-  p(4, 'Pak Agus', 'Kecamatan 2', 'merah', 'Raka', 'nonaktif', '2026-07-01', false, '2027-03-08', '08.30', 'jaminan', 1, 0),
-  p(7, 'Bu Lestari', 'Kecamatan 2', 'merah', 'Raka', 'nonaktif', '2026-12-01', false, '2027-03-03', '07.30', 'keputusan', 2, 1),
+  // 14 Merah (twice-weekly: nextVisitDate strictly <= 4 days from 2027-03-02, i.e. 2027-03-03..2027-03-06)
+  p(1, 'Bu Rini', 'Kecamatan 1', 'merah', 'Dita', 'nonaktif', '2027-03-01', false, '2027-03-04', '08.00', 'kelurahan', 1, 1),
+  p(2, 'Pak Hendra', 'Kecamatan 1', 'merah', 'Dita', 'nonaktif', '2026-11-10', false, '2027-03-06', '09.00', 'faskes', 1, 1),
+  p(4, 'Pak Agus', 'Kecamatan 2', 'merah', 'Raka', 'nonaktif', '2026-07-01', false, '2027-03-05', '08.30', 'jaminan', 1, 0),
+  p(7, 'Bu Lestari', 'Kecamatan 2', 'merah', 'Raka', 'nonaktif', '2026-12-01', false, '2027-03-03', '07.30', 'keputusan', 2, 2),
   p(9, 'Bu Nur', 'Kecamatan 1', 'merah', 'Dita', 'aktif', undefined, false, '2027-03-06', '08.00', 'selesai', 4, 4),
-  p(10, 'Pak Rudi', 'Kecamatan 2', 'merah', 'Raka', 'nonaktif', '2026-10-15', false, '2027-03-05', '08.30', 'kelurahan', 2, 1),
+  p(10, 'Pak Rudi', 'Kecamatan 2', 'merah', 'Raka', 'nonaktif', '2026-10-15', false, '2027-03-05', '08.30', 'kelurahan', 1, 1),
   p(11, 'Bu Dewi', 'Kecamatan 3', 'merah', 'Salsa', 'aktif', undefined, false, '2027-03-05', '09.00', 'selesai', 4, 4),
-  p(13, 'Bu Yuni', 'Kecamatan 2', 'merah', 'Raka', 'aktif', undefined, false, '2027-03-07', '08.00', 'selesai', 4, 4),
-  p(14, 'Pak Slamet', 'Kecamatan 3', 'merah', 'Salsa', 'nonaktif', '2026-11-28', false, '2027-03-07', '08.00', 'keputusan', 3, 2),
+  p(13, 'Bu Yuni', 'Kecamatan 2', 'merah', 'Raka', 'aktif', undefined, false, '2027-03-05', '08.00', 'selesai', 4, 4),
+  p(14, 'Pak Slamet', 'Kecamatan 3', 'merah', 'Salsa', 'nonaktif', '2026-11-28', false, '2027-03-06', '08.00', 'keputusan', 1, 1),
   p(17, 'Bu Sri', 'Kecamatan 3', 'merah', 'Salsa', 'pulih', undefined, true, '2027-03-05', '08.30', 'perbaikan', 3, 3),
   p(20, 'Pak Arif', 'Kecamatan 3', 'merah', 'Salsa', 'aktif', undefined, false, '2027-03-06', '08.00', 'selesai', 4, 4),
   p(21, 'Bu Kartini', 'Kecamatan 1', 'merah', 'Dita', 'nonaktif', '2026-09-10', false, '2027-03-04', '07.45', 'kelurahan', 1, 0),
-  p(23, 'Bu Ningsih', 'Kecamatan 3', 'merah', 'Salsa', 'aktif', undefined, false, '2027-03-08', '08.30', 'selesai', 4, 4),
-  p(24, 'Pak Eko', 'Kecamatan 1', 'merah', 'Dita', 'nonaktif', '2026-12-28', false, '2027-03-06', '09.00', 'keputusan', 2, 1),
+  p(23, 'Bu Ningsih', 'Kecamatan 3', 'merah', 'Salsa', 'aktif', undefined, false, '2027-03-06', '08.30', 'selesai', 4, 4),
+  p(24, 'Pak Eko', 'Kecamatan 1', 'merah', 'Dita', 'nonaktif', '2026-12-28', false, '2027-03-06', '09.00', 'keputusan', 2, 2),
 
-  // 10 Kuning
+  // 6 Kuning (kontrol berkala, bulanan)
   p(3, 'Bu Sari', 'Kecamatan 2', 'kuning', 'Dita', 'pulih', undefined, true, '2027-03-14', '10.00', 'perbaikan', 3, 2),
   p(5, 'Bu Wati', 'Kecamatan 3', 'kuning', 'Salsa', 'nonaktif', '2027-01-12', true, '2027-03-12', '09.30', 'jaminan', 1, 1),
-  p(6, 'Pak Bambang', 'Kecamatan 1', 'kuning', 'Dita', 'aktif', undefined, false, '2027-03-22', '08.00', 'selesai', 4, 4),
   p(8, 'Pak Joko', 'Kecamatan 3', 'kuning', 'Salsa', 'belum_cek', undefined, false, '2027-03-09', '10.30', 'faskes', 1, 0),
   p(12, 'Pak Wahyu', 'Kecamatan 1', 'kuning', 'Dita', 'nonaktif', '2027-01-05', false, '2027-03-15', '10.00', 'kelurahan', 1, 1),
   p(15, 'Bu Ratna', 'Kecamatan 1', 'kuning', 'Dita', 'belum_cek', undefined, false, '2027-03-18', '09.30', 'faskes', 2, 1),
-  p(16, 'Pak Dedi', 'Kecamatan 2', 'kuning', 'Raka', 'aktif', undefined, false, '2027-04-02', '08.00', 'selesai', 4, 4),
-  p(18, 'Pak Tono', 'Kecamatan 1', 'kuning', 'Dita', 'nonaktif', '2026-12-10', false, '2027-03-13', '10.00', 'kelurahan', 2, 1),
-  p(19, 'Bu Maya', 'Kecamatan 2', 'kuning', 'Raka', 'aktif', undefined, false, '2027-03-20', '09.00', 'selesai', 4, 4),
-  p(22, 'Pak Fajar', 'Kecamatan 2', 'kuning', 'Raka', 'belum_cek', undefined, false, '2027-03-17', '10.15', 'faskes', 2, 0),
+  p(18, 'Pak Tono', 'Kecamatan 1', 'kuning', 'Dita', 'nonaktif', '2026-12-10', false, '2027-03-13', '10.00', 'kelurahan', 1, 1),
+
+  // 4 Hijau (tanpa terapi rutin, jadwal sesuai kebutuhan — semua Aktif dengan data 4/4)
+  p(6, 'Pak Bambang', 'Kecamatan 1', 'hijau', 'Dita', 'aktif', undefined, false, '2027-04-22', '08.00', 'selesai', 4, 4),
+  p(16, 'Pak Dedi', 'Kecamatan 2', 'hijau', 'Raka', 'aktif', undefined, false, '2027-05-02', '08.00', 'selesai', 4, 4),
+  p(19, 'Bu Maya', 'Kecamatan 2', 'hijau', 'Raka', 'aktif', undefined, false, '2027-04-20', '09.00', 'selesai', 4, 4),
+  p(22, 'Pak Fajar', 'Kecamatan 2', 'hijau', 'Raka', 'aktif', undefined, false, '2027-05-17', '10.15', 'selesai', 4, 4),
 ];
 
 export const INITIAL_TICKETS: TicketRecord[] = [
@@ -589,7 +592,7 @@ export const INITIAL_TICKETS: TicketRecord[] = [
     decision: {
       outcome: 'disetujui',
       decidedAt: '2027-02-18',
-      decidedBy: 'Koordinator (Koordinator)',
+      decidedBy: 'Koordinator',
       note: 'Pengajuan disetujui pada simulasi keputusan. Dilanjutkan di JAMIN JAGA hingga 4 tugas perbaikan data terkonfirmasi.',
     },
     checklist: [
@@ -603,7 +606,7 @@ export const INITIAL_TICKETS: TicketRecord[] = [
       {
         id: 'act-s1',
         date: '2027-02-18',
-        actor: 'Koordinator (Koordinator)',
+        actor: 'Koordinator',
         actorRole: 'koordinator',
         description: 'Simulasi keputusan: Disetujui. Jalur A selesai, Jalur B dilanjutkan di JAMIN JAGA.',
         status: 'done',

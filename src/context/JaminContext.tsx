@@ -45,7 +45,7 @@ import {
   isTicketClosed,
 } from '../utils/caseRules';
 
-const STORAGE_KEY = 'jamin_command_center_v3';
+const STORAGE_KEY = 'jamin_command_center_v4';
 
 interface PersistedState {
   role: UserRole;
@@ -134,6 +134,9 @@ function advanceRecurringDate(
   if (group === 'merah') {
     const days = toggle ? 4 : 3;
     return { nextDate: addDaysIso(visitDate, days), nextToggle: !toggle };
+  }
+  if (group === 'hijau') {
+    return { nextDate: addMonthsIso(visitDate, 3), nextToggle: toggle };
   }
   return { nextDate: addMonthsIso(visitDate, 1), nextToggle: toggle };
 }
@@ -869,36 +872,67 @@ export const JaminProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const toggleChecklistItem = useCallback((ticketId: string, itemId: string) => {
-    setState((prev) => ({
-      ...prev,
-      tickets: prev.tickets.map((t) => {
-        if (t.id !== ticketId) return t;
-        const nextChecklist = t.checklist.map((item) =>
-          item.id === itemId ? { ...item, checked: !item.checked } : item
-        );
-        const actor = getActorLabel(prev.role, t.patientNickname, t.companion);
-        const toggled = nextChecklist.find((i) => i.id === itemId);
-        return {
-          ...t,
-          checklist: nextChecklist,
-          status:
-            t.status === 'terbuka' ? 'diproses' : t.status,
-          activities: [
-            ...t.activities,
-            {
-              id: `act-${Date.now()}`,
-              date: prev.currentDate,
-              actor,
-              actorRole: prev.role,
-              description: `Dokumen "${toggled?.label ?? itemId}" ditandai ${
-                toggled?.checked ? 'sudah siap' : 'belum siap'
-              }.`,
-              status: toggled?.checked ? 'done' : 'pending',
-            },
-          ],
-        };
-      }),
-    }));
+    setState((prev) => {
+      const targetTicket = prev.tickets.find((t) => t.id === ticketId);
+      const nextChecked = !(
+        targetTicket?.checklist.find((i) => i.id === itemId)?.checked ?? false
+      );
+      return {
+        ...prev,
+        tickets: prev.tickets.map((t) => {
+          if (t.id !== ticketId) return t;
+          const nextChecklist = t.checklist.map((item) =>
+            item.id === itemId ? { ...item, checked: nextChecked } : item
+          );
+          const actor = getActorLabel(prev.role, t.patientNickname, t.companion);
+          const toggled = nextChecklist.find((i) => i.id === itemId);
+          return {
+            ...t,
+            checklist: nextChecklist,
+            status: t.status === 'terbuka' ? 'diproses' : t.status,
+            activities: [
+              ...t.activities,
+              {
+                id: `act-${Date.now()}`,
+                date: prev.currentDate,
+                actor,
+                actorRole: prev.role,
+                description: `Dokumen "${toggled?.label ?? itemId}" ditandai ${
+                  nextChecked ? 'sudah siap' : 'belum siap'
+                }.`,
+                status: nextChecked ? 'done' : 'pending',
+              },
+            ],
+          };
+        }),
+        // Single shared state: keep "Bukti kondisi keluarga" (bukti-keluarga <-> task-2) synchronized
+        patients:
+          itemId === 'bukti-keluarga' && targetTicket
+            ? prev.patients.map((p) =>
+                p.id === targetTicket.patientId
+                  ? {
+                      ...p,
+                      dataTasks: p.dataTasks.map((dt) =>
+                        dt.id === 'task-2'
+                          ? {
+                              ...dt,
+                              patientReported: nextChecked,
+                              companionConfirmed:
+                                nextChecked && prev.role !== 'pasien'
+                                  ? true
+                                  : nextChecked
+                                    ? dt.companionConfirmed
+                                    : false,
+                              updatedAt: prev.currentDate,
+                            }
+                          : dt
+                      ),
+                    }
+                  : p
+              )
+            : prev.patients,
+      };
+    });
   }, []);
 
   const advanceTicketStage = useCallback(
@@ -1001,7 +1035,7 @@ export const JaminProvider: React.FC<{ children: React.ReactNode }> = ({
       const target = prev.tickets.find((t) => t.id === ticketId);
       const actor = target
         ? getActorLabel(prev.role, target.patientNickname, target.companion)
-        : 'Koordinator (Koordinator)';
+        : 'Koordinator';
       return {
         ...prev,
         tickets: prev.tickets.map((t) =>
@@ -1048,7 +1082,7 @@ export const JaminProvider: React.FC<{ children: React.ReactNode }> = ({
       const target = prev.tickets.find((t) => t.id === ticketId);
       const actor = target
         ? getActorLabel(prev.role, target.patientNickname, target.companion)
-        : 'Koordinator (Koordinator)';
+        : 'Koordinator';
       return {
         ...prev,
         tickets: prev.tickets.map((t) =>
@@ -1304,6 +1338,20 @@ export const JaminProvider: React.FC<{ children: React.ReactNode }> = ({
             }
           : p
       ),
+      // Keep shared "Bukti kondisi keluarga" checklist synchronized with JAMIN JAGA task-2
+      tickets:
+        taskId === 'task-2'
+          ? prev.tickets.map((tk) =>
+              tk.patientId === patientId && !isTicketClosed(tk)
+                ? {
+                    ...tk,
+                    checklist: tk.checklist.map((c) =>
+                      c.id === 'bukti-keluarga' ? { ...c, checked: true } : c
+                    ),
+                  }
+                : tk
+            )
+          : prev.tickets,
       notifications: [
         {
           id: `notif-${Date.now()}`,
@@ -1343,6 +1391,20 @@ export const JaminProvider: React.FC<{ children: React.ReactNode }> = ({
           bottleneckStage: allDone ? ('selesai' as const) : p.bottleneckStage,
         };
       }),
+      // Keep shared "Bukti kondisi keluarga" checklist synchronized with JAMIN JAGA task-2
+      tickets:
+        taskId === 'task-2'
+          ? prev.tickets.map((tk) =>
+              tk.patientId === patientId
+                ? {
+                    ...tk,
+                    checklist: tk.checklist.map((c) =>
+                      c.id === 'bukti-keluarga' ? { ...c, checked: true } : c
+                    ),
+                  }
+                : tk
+            )
+          : prev.tickets,
     }));
   }, []);
 
@@ -1596,7 +1658,7 @@ export const JaminProvider: React.FC<{ children: React.ReactNode }> = ({
         tk.decision = {
           outcome: 'disetujui',
           decidedAt: '2027-03-02',
-          decidedBy: 'Koordinator (Koordinator)',
+          decidedBy: 'Koordinator',
           note: 'Disetujui dalam Mode Presentasi. Jalur A Selesai, Jalur B dilanjutkan di JAGA, Jalur C Tidak diperlukan.',
         };
         rini.status = 'pulih';

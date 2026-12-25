@@ -10,7 +10,6 @@ import {
 } from '../types';
 import {
   diffDays,
-  formatDecimalId,
   formatInactiveDurationId,
   inactiveMonthsOrNull,
 } from './dateUtils';
@@ -137,7 +136,7 @@ export function getActorLabel(
 ): string {
   if (role === 'pasien') return `${patientNickname} (Pasien)`;
   if (role === 'pendamping') return `${companion} (Pendamping)`;
-  return 'Koordinator (Koordinator)';
+  return 'Koordinator';
 }
 
 export function evaluateRoutes(
@@ -316,8 +315,8 @@ export function evaluateRoutes(
           ? 'Tidak diperlukan karena status jaminan sedang aktif.'
           : 'Tidak tersedia karena tanggal mulai nonaktif belum diketahui.'
         : !isUnderSixMonths
-          ? `Tidak tersedia karena status nonaktif sudah ${formatDecimalId(inactiveMonths)} bulan (melebihi batas 6 bulan).`
-          : `Tersedia karena status nonaktif ${formatDecimalId(inactiveMonths)} bulan (6 bulan atau kurang) dan belum pernah reaktivasi.`;
+          ? `Tidak tersedia karena status nonaktif sudah ${inactiveLabel} (melebihi batas 6 bulan).`
+          : `Tersedia karena status nonaktif ${inactiveLabel} (6 bulan atau kurang) dan belum pernah reaktivasi.`;
 
   const eligibleB = eligibleA || (ticket?.activeRoutes.includes('B') ?? false) || patient.status !== 'aktif';
   const reasonB = eligibleA
@@ -336,7 +335,7 @@ export function evaluateRoutes(
     : patient.everReactivated && isInactiveCase
       ? 'Terbuka otomatis karena pasien sudah pernah reaktivasi sehingga Jalur A tidak tersedia.'
       : inactiveMonths !== null && !isUnderSixMonths && isInactiveCase
-        ? `Terbuka otomatis karena nonaktif sudah ${formatDecimalId(inactiveMonths)} bulan (melebihi batas 6 bulan).`
+        ? `Terbuka otomatis karena nonaktif sudah ${inactiveLabel} (melebihi batas 6 bulan).`
         : 'Cadangan: hanya terbuka bila Jalur A tidak tersedia atau ditolak.';
 
   const eligibleD = isUrgentVisit && patient.status !== 'aktif';

@@ -281,7 +281,7 @@ export const RuangPendampingPage: React.FC<RuangPendampingPageProps> = ({
               <span className="text-surface-muted dark:text-sky-glow block font-medium">
                 {item.label}
               </span>
-              <span className="font-headline text-headline-lg text-primary dark:text-white tabular-nums">
+              <span className="font-display text-display-stat text-primary dark:text-white tabular-nums">
                 {item.display === '<5' ? '<5' : <AnimatedNumber value={item.value} />}
               </span>
             </div>
@@ -443,9 +443,11 @@ export const RuangPendampingPage: React.FC<RuangPendampingPageProps> = ({
                       }`}
                     >
                       {closed
-                        ? t.status === 'ditutup_disetujui'
-                          ? 'Disetujui'
-                          : 'Ditolak'
+                        ? t.decision?.decidedAt
+                          ? `Selesai ${formatDateId(t.decision.decidedAt)}`
+                          : t.status === 'ditutup_disetujui'
+                            ? 'Disetujui'
+                            : 'Ditolak'
                         : formatDaysCountdownId(daysLeft)}
                     </span>
                   </div>
