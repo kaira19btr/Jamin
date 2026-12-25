@@ -1,0 +1,600 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ruang Pendamping — JAMIN</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="40c8469836539545===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'navy': '#04305F',
+        'dark-navy': '#041438',
+        'blue': '#04498A',
+        'gold': '#EDB104',
+        'dark-gold': '#A97C00',
+        'light-blue': '#EEF3F8',
+        'cream': '#FFF9E9',
+        'white': '#FFFFFF',
+        'primary': '#04305F',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#04498A',
+        'primary-deep': '#041438',
+        'secondary': '#EDB104',
+        'on-secondary': '#041438',
+        'secondary-dark': '#A97C00',
+        'surface': '#FFFFFF',
+        'on-surface': '#041438',
+        'surface-container': '#EEF3F8',
+        'on-surface-container': '#041438',
+        'surface-warm': '#FFF9E9',
+        'on-surface-warm': '#041438',
+        'surface-muted': '#42474C',
+        'outline': '#C2C7CC',
+        'outline-variant': '#DEE3E8',
+        'success': '#146C2E',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EA',
+        'on-success-container': '#0D4D1F',
+        'warning': '#8C5A00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFF4D6',
+        'on-warning-container': '#402D00',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '56px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '54px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body min-h-screen flex flex-col">
+
+  <!-- Prototype Notice Bar -->
+  <div class="bg-surface-warm border-b border-outline-variant py-2 px-gutter-md md:px-gutter-lg">
+    <div class="max-w-[1200px] mx-auto flex items-center justify-center gap-2 text-center">
+      <span class="material-symbols-outlined text-lg text-secondary-dark shrink-0" aria-hidden="true">info</span>
+      <p class="font-label text-label-md text-on-surface-warm" data-design-text-token="label-md">
+        Prototipe. Data yang ditampilkan adalah ilustrasi.
+      </p>
+    </div>
+  </div>
+
+  <!-- Shared Top Navigation -->
+  <header class="bg-surface border-b border-outline-variant sticky top-0 z-30">
+    <div class="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg py-3 flex items-center justify-between gap-gutter-md">
+      <a href="../beranda/Beranda.html" class="inline-flex items-center gap-2 min-h-[48px] px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+        <span class="font-display text-headline-md text-primary tracking-tight" data-design-text-token="headline-md">JAMIN</span>
+      </a>
+
+      <nav aria-label="Navigasi utama" class="hidden lg:flex items-center gap-1">
+        <a href="../beranda/Beranda.html" class="min-h-[48px] px-3 inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container hover:text-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Beranda</a>
+        <a href="../jamin-cek/JaminCek.html" class="min-h-[48px] px-3 inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container hover:text-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">JAMIN CEK</a>
+        <a href="../jamin-urus/JaminUrus.html" class="min-h-[48px] px-3 inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container hover:text-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">JAMIN URUS</a>
+        <a href="../jamin-jaga/JaminJaga.html" class="min-h-[48px] px-3 inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container hover:text-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">JAMIN JAGA</a>
+        <a href="#peta-hambatan" class="min-h-[48px] px-3 inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container hover:text-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Peta Hambatan</a>
+        <a href="#bantuan" class="min-h-[48px] px-3 inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container hover:text-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Bantuan</a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <!-- COMPONENT: button-primary -->
+        <a href="../jamin-cek/JaminCek.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="min-h-[48px] px-gutter-lg py-3 rounded-md bg-gradient-to-r from-gold to-dark-gold text-on-secondary font-label text-label-lg inline-flex items-center justify-center gap-2 transition-colors duration-state-change ease-state-change hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <span data-design-text-token="label-lg">Mulai Cek</span>
+        </a>
+
+        <!-- COMPONENT: button-icon -->
+        <button id="mobile-menu-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="mobile-nav" class="lg:hidden min-w-[48px] min-h-[48px] rounded-md border border-outline-variant bg-surface text-primary inline-flex items-center justify-center transition-colors duration-state-change ease-state-change hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <span class="material-symbols-outlined text-2xl" aria-hidden="true">menu</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <nav id="mobile-nav" aria-label="Navigasi seluler" hidden class="lg:hidden border-t border-outline-variant bg-surface px-gutter-md py-gutter-md">
+      <div class="flex flex-col gap-2">
+        <a href="../beranda/Beranda.html" class="min-h-[48px] px-gutter-md inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container" data-design-text-token="label-lg">Beranda</a>
+        <a href="../jamin-cek/JaminCek.html" class="min-h-[48px] px-gutter-md inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container" data-design-text-token="label-lg">JAMIN CEK</a>
+        <a href="../jamin-urus/JaminUrus.html" class="min-h-[48px] px-gutter-md inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container" data-design-text-token="label-lg">JAMIN URUS</a>
+        <a href="../jamin-jaga/JaminJaga.html" class="min-h-[48px] px-gutter-md inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container" data-design-text-token="label-lg">JAMIN JAGA</a>
+        <a href="#peta-hambatan" class="min-h-[48px] px-gutter-md inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container" data-design-text-token="label-lg">Peta Hambatan</a>
+        <a href="#bantuan" class="min-h-[48px] px-gutter-md inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container" data-design-text-token="label-lg">Bantuan</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1">
+
+    <!-- Workspace Header: Navy-to-Blue Gradient -->
+    <section class="bg-gradient-to-br from-navy to-blue text-on-primary py-gutter-xl px-gutter-md md:px-gutter-lg">
+      <div class="max-w-[1200px] mx-auto flex flex-col gap-gutter-sm">
+        <span class="inline-flex items-center gap-2 self-start px-3 py-1.5 rounded-full bg-surface-warm text-on-surface-warm">
+          <span class="material-symbols-outlined text-lg text-secondary-dark" aria-hidden="true">diversity_3</span>
+          <span class="font-label text-label-md" data-design-text-token="label-md">Ruang Pendamping • Pendamping Muda</span>
+        </span>
+
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-on-primary text-balance">
+          Halo, Dita. Ada 3 hal yang perlu dikerjakan hari ini.
+        </h1>
+
+        <p class="font-body text-body-lg text-on-primary max-w-2xl text-pretty" data-design-text-token="body-lg">
+          Gunakan nama panggilan saja. Jangan mencatat NIK, diagnosis, alamat lengkap, atau menyimpan foto berkas pasien.
+        </p>
+      </div>
+    </section>
+
+    <div class="py-gutter-xl px-gutter-md md:px-gutter-lg">
+      <div class="max-w-[1200px] mx-auto flex flex-col gap-gutter-xl">
+
+        <!-- Summary Cards -->
+        <section aria-label="Ringkasan pendampingan" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+          <article class="bg-surface rounded-lg border border-outline-variant p-gutter-lg flex items-center gap-gutter-md">
+            <div class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-2xl" aria-hidden="true">groups</span>
+            </div>
+            <div>
+              <p class="font-display text-headline-lg-mobile md:text-headline-lg text-primary tabular-nums" data-design-text-token="headline-lg">17 pasien</p>
+              <p class="font-body text-body-md text-surface-muted" data-design-text-token="body-md">Dalam daftar pantau Dita</p>
+            </div>
+          </article>
+
+          <article class="bg-surface rounded-lg border border-outline-variant p-gutter-lg flex items-center gap-gutter-md">
+            <div class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-2xl" aria-hidden="true">assignment</span>
+            </div>
+            <div>
+              <p class="font-display text-headline-lg-mobile md:text-headline-lg text-primary tabular-nums" data-design-text-token="headline-lg">3 tiket aktif</p>
+              <p class="font-body text-body-md text-surface-muted" data-design-text-token="body-md">Sedang dalam proses dampingan</p>
+            </div>
+          </article>
+
+          <article class="bg-surface-warm rounded-lg border border-gold p-gutter-lg flex items-center gap-gutter-md">
+            <div class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-2xl" aria-hidden="true">schedule</span>
+            </div>
+            <div>
+              <p class="font-display text-headline-lg-mobile md:text-headline-lg text-primary tabular-nums" data-design-text-token="headline-lg">2 mendekati tenggat</p>
+              <p class="font-body text-body-md text-on-surface-warm" data-design-text-token="body-md">Perlu tindak lanjut segera</p>
+            </div>
+          </article>
+        </section>
+
+        <!-- Main Workspace Grid: Task List (Left) + Side Panel & Batasan Kader (Right) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Left Column: Prioritized Task List -->
+          <section aria-labelledby="tugas-heading" class="lg:col-span-7 bg-surface rounded-lg border border-outline-variant p-gutter-lg flex flex-col gap-gutter-lg">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+              <h2 id="tugas-heading" class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">
+                Daftar Tugas Prioritas
+              </h2>
+              <button id="toggle-empty-btn" type="button" class="min-h-[48px] px-gutter-md py-2 rounded-md border border-outline bg-surface text-primary font-label text-label-md hover:bg-surface-container">
+                <span data-design-text-token="label-md">Simulasi Selesai Semua</span>
+              </button>
+            </div>
+
+            <!-- Filters -->
+            <div role="group" aria-label="Filter daftar tugas" class="flex flex-wrap gap-2">
+              <button type="button" data-filter="semua" aria-pressed="true" class="min-h-[48px] px-gutter-md py-2 rounded-md bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md">Semua</span>
+              </button>
+              <button type="button" data-filter="merah" aria-pressed="false" class="min-h-[48px] px-gutter-md py-2 rounded-md border border-outline bg-surface text-primary font-label text-label-md hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md">Merah</span>
+              </button>
+              <button type="button" data-filter="kuning" aria-pressed="false" class="min-h-[48px] px-gutter-md py-2 rounded-md border border-outline bg-surface text-primary font-label text-label-md hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md">Kuning</span>
+              </button>
+              <button type="button" data-filter="tenggat" aria-pressed="false" class="min-h-[48px] px-gutter-md py-2 rounded-md border border-outline bg-surface text-primary font-label text-label-md hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md">Mendekati tenggat</span>
+              </button>
+            </div>
+
+            <!-- Task Items (Nickname only) -->
+            <div id="task-list" class="flex flex-col gap-gutter-md">
+              <!-- Task 1: Bu Rini (Selected) -->
+              <article data-task-item data-group="merah" data-urgent="true" data-patient="Bu Rini" data-stage="Usulkan (JAMIN URUS)" data-deadline="10 Maret" data-action="Cek ulang tanda terima pengajuan" tabindex="0" role="button" class="bg-surface-warm rounded-lg border-2 border-primary p-gutter-md flex flex-col gap-3 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-3">
+                    <h3 class="font-headline text-headline-sm text-primary" data-design-text-token="headline-sm">Bu Rini</h3>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-on-error-container">
+                      <span class="material-symbols-outlined text-base" aria-hidden="true">medical_services</span>
+                      <span class="font-label text-label-sm" data-design-text-token="label-sm">Merah</span>
+                    </span>
+                  </div>
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning-container text-on-warning-container">
+                    <span class="material-symbols-outlined text-base" aria-hidden="true">schedule</span>
+                    <span class="font-label text-label-sm tabular-nums" data-design-text-token="label-sm">Tenggat: 10 Maret</span>
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                    <strong>Tahap:</strong> Usulkan (JAMIN URUS)
+                  </p>
+                  <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                    <strong>Aksi:</strong> Cek ulang tanda terima pengajuan
+                  </p>
+                </div>
+              </article>
+
+              <!-- Task 2: Pak Hendra -->
+              <article data-task-item data-group="merah" data-urgent="true" data-patient="Pak Hendra" data-stage="Rapikan berkas (JAMIN URUS)" data-deadline="11 Maret" data-action="Telepon untuk konfirmasi surat kelurahan" tabindex="0" role="button" class="bg-surface-container rounded-lg border border-outline-variant p-gutter-md flex flex-col gap-3 cursor-pointer hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-3">
+                    <h3 class="font-headline text-headline-sm text-primary" data-design-text-token="headline-sm">Pak Hendra</h3>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-on-error-container">
+                      <span class="material-symbols-outlined text-base" aria-hidden="true">medical_services</span>
+                      <span class="font-label text-label-sm" data-design-text-token="label-sm">Merah</span>
+                    </span>
+                  </div>
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning-container text-on-warning-container">
+                    <span class="material-symbols-outlined text-base" aria-hidden="true">schedule</span>
+                    <span class="font-label text-label-sm tabular-nums" data-design-text-token="label-sm">Tenggat: 11 Maret</span>
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                    <strong>Tahap:</strong> Rapikan berkas (JAMIN URUS)
+                  </p>
+                  <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                    <strong>Aksi:</strong> Telepon untuk konfirmasi surat kelurahan
+                  </p>
+                </div>
+              </article>
+
+              <!-- Task 3: Bu Sari -->
+              <article data-task-item data-group="kuning" data-urgent="false" data-patient="Bu Sari" data-stage="Pemutakhiran Periode 2 (JAMIN JAGA)" data-deadline="18 Maret" data-action="Ingatkan cek status awal bulan" tabindex="0" role="button" class="bg-surface-container rounded-lg border border-outline-variant p-gutter-md flex flex-col gap-3 cursor-pointer hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-3">
+                    <h3 class="font-headline text-headline-sm text-primary" data-design-text-token="headline-sm">Bu Sari</h3>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning-container text-on-warning-container">
+                      <span class="material-symbols-outlined text-base" aria-hidden="true">schedule</span>
+                      <span class="font-label text-label-sm" data-design-text-token="label-sm">Kuning</span>
+                    </span>
+                  </div>
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface text-surface-muted border border-outline">
+                    <span class="material-symbols-outlined text-base" aria-hidden="true">event</span>
+                    <span class="font-label text-label-sm tabular-nums" data-design-text-token="label-sm">Tenggat: 18 Maret</span>
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                    <strong>Tahap:</strong> Pemutakhiran Periode 2
+                  </p>
+                  <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                    <strong>Aksi:</strong> Ingatkan cek status awal bulan
+                  </p>
+                </div>
+              </article>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" hidden class="bg-surface-container rounded-lg border border-outline-variant p-gutter-xl text-center flex flex-col items-center gap-3">
+              <div class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-2xl" aria-hidden="true">task_alt</span>
+              </div>
+              <p class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">
+                Semua tugas hari ini selesai.
+              </p>
+              <p class="font-body text-body-md text-surface-muted" data-design-text-token="body-md">
+                Tidak ada tugas mendesak yang tersisa untuk hari ini.
+              </p>
+            </div>
+          </section>
+
+          <!-- Right Column: Selected Patient Side Panel + Batasan Kader -->
+          <div class="lg:col-span-5 flex flex-col gap-gutter-lg">
+
+            <!-- Selected Patient Side Panel -->
+            <aside aria-labelledby="panel-pasien-heading" class="bg-surface rounded-lg border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-2 border-b border-outline-variant pb-gutter-md">
+                <div>
+                  <span class="font-label text-label-md text-surface-muted" data-design-text-token="label-md">Pasien Terpilih</span>
+                  <h2 id="panel-pasien-heading" class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">Bu Rini</h2>
+                </div>
+                <span id="panel-group-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-error-container text-on-error-container">
+                  <span class="material-symbols-outlined text-lg" aria-hidden="true">medical_services</span>
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Merah</span>
+                </span>
+              </header>
+
+              <div class="bg-surface-container rounded-md border border-outline-variant p-gutter-md flex flex-col gap-2">
+                <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                  <strong>Tahap:</strong> <span id="panel-stage">Usulkan (JAMIN URUS)</span>
+                </p>
+                <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                  <strong>Tenggat:</strong> <span id="panel-deadline" class="tabular-nums">10 Maret</span>
+                </p>
+                <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                  <strong>Aksi berikutnya:</strong> <span id="panel-action">Cek ulang tanda terima pengajuan</span>
+                </p>
+              </div>
+
+              <!-- Side Panel Actions -->
+              <div class="flex flex-col gap-3">
+                <button type="button" class="min-h-[48px] w-full px-gutter-lg py-3 rounded-md bg-gradient-to-r from-gold to-dark-gold text-on-secondary font-label text-label-lg inline-flex items-center justify-center gap-2 hover:brightness-105">
+                  <span class="material-symbols-outlined text-xl" aria-hidden="true">call</span>
+                  <span data-design-text-token="label-lg">Telepon</span>
+                </button>
+
+                <button type="button" class="min-h-[48px] w-full px-gutter-lg py-3 rounded-md bg-primary text-on-primary font-label text-label-lg inline-flex items-center justify-center gap-2 hover:bg-primary-hover">
+                  <span class="material-symbols-outlined text-xl" aria-hidden="true">edit_note</span>
+                  <span data-design-text-token="label-lg">Catat Hasil</span>
+                </button>
+
+                <button type="button" class="min-h-[48px] w-full px-gutter-lg py-3 rounded-md border border-outline bg-surface text-primary font-label text-label-lg inline-flex items-center justify-center gap-2 hover:bg-surface-container">
+                  <span class="material-symbols-outlined text-xl" aria-hidden="true">support_agent</span>
+                  <span data-design-text-token="label-lg">Minta Bantuan Koordinator</span>
+                </button>
+
+                <!-- Red Emergency Button -->
+                <button id="kasus-darurat-btn" type="button" class="min-h-[48px] w-full px-gutter-lg py-3 rounded-md bg-error text-on-error font-label text-label-lg inline-flex items-center justify-center gap-2 hover:brightness-110">
+                  <span class="material-symbols-outlined text-xl" aria-hidden="true">emergency</span>
+                  <span data-design-text-token="label-lg">Kasus Darurat</span>
+                </button>
+              </div>
+            </aside>
+
+            <!-- Card "Batasan Kader" -->
+            <aside aria-labelledby="batasan-heading" class="bg-surface-warm text-on-surface-warm rounded-lg border border-gold p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-2xl" aria-hidden="true">verified_user</span>
+                </div>
+                <h2 id="batasan-heading" class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">
+                  Batasan Kader
+                </h2>
+              </div>
+
+              <ul class="flex flex-col gap-3">
+                <li class="flex items-center gap-3">
+                  <span class="material-symbols-outlined text-xl text-error shrink-0" aria-hidden="true">block</span>
+                  <span class="font-body text-body-md text-on-surface-warm" data-design-text-token="body-md">Tidak menerima uang</span>
+                </li>
+                <li class="flex items-center gap-3">
+                  <span class="material-symbols-outlined text-xl text-error shrink-0" aria-hidden="true">block</span>
+                  <span class="font-body text-body-md text-on-surface-warm" data-design-text-token="body-md">Tidak menyuruh menunda terapi</span>
+                </li>
+                <li class="flex items-center gap-3">
+                  <span class="material-symbols-outlined text-xl text-error shrink-0" aria-hidden="true">block</span>
+                  <span class="font-body text-body-md text-on-surface-warm" data-design-text-token="body-md">Tidak menyimpan foto berkas</span>
+                </li>
+                <li class="flex items-center gap-3">
+                  <span class="material-symbols-outlined text-xl text-error shrink-0" aria-hidden="true">block</span>
+                  <span class="font-body text-body-md text-on-surface-warm" data-design-text-token="body-md">Tidak menjanjikan status aktif</span>
+                </li>
+              </ul>
+            </aside>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Emergency Confirmation Dialog -->
+  <div id="darurat-dialog" role="dialog" aria-modal="true" aria-labelledby="darurat-dialog-title" hidden class="fixed inset-0 z-50 bg-primary-deep/70 flex items-center justify-center p-gutter-md">
+    <div class="bg-surface text-on-surface rounded-lg border border-outline-variant max-w-md w-full p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-full bg-error text-on-error flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-2xl" aria-hidden="true">emergency</span>
+        </div>
+        <h2 id="darurat-dialog-title" class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">
+          Konfirmasi Kasus Darurat
+        </h2>
+      </div>
+
+      <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+        Kirim eskalasi darurat ke koordinator untuk pasien terpilih? Pastikan pasien tetap berangkat berobat sesuai jadwal terapi.
+      </p>
+
+      <div class="flex flex-col sm:flex-row justify-end gap-gutter-md pt-2">
+        <button id="darurat-cancel-btn" type="button" class="min-h-[48px] px-gutter-lg py-3 rounded-md border border-outline bg-surface text-primary font-label text-label-lg hover:bg-surface-container">
+          <span data-design-text-token="label-lg">Batal</span>
+        </button>
+        <button id="darurat-confirm-btn" type="button" class="min-h-[48px] px-gutter-lg py-3 rounded-md bg-error text-on-error font-label text-label-lg hover:brightness-110">
+          <span data-design-text-token="label-lg">Ya, Kirim Darurat</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Footer -->
+  <footer class="bg-primary-deep text-on-primary py-gutter-xl px-gutter-md md:px-gutter-lg border-t border-primary">
+    <div class="max-w-[1200px] mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
+      <div class="flex flex-col gap-1">
+        <span class="font-display text-headline-md text-on-primary" data-design-text-token="headline-md">JAMIN</span>
+        <p class="font-body text-body-md text-on-primary" data-design-text-token="body-md">
+          Jaringan Anak Muda untuk Informasi dan Navigasi Jaminan Kesehatan — Palembang
+        </p>
+      </div>
+
+      <div class="flex flex-col md:items-end gap-2">
+        <p class="font-label text-label-lg text-gold" data-design-text-token="label-lg">
+          JAMIN tidak pernah meminta uang, PIN, atau OTP.
+        </p>
+        <p class="font-body text-body-md text-on-primary" data-design-text-token="body-md">
+          Dibuat oleh Tim Avanomics
+        </p>
+        <p class="font-label text-label-md text-outline" data-design-text-token="label-md">
+          Prototipe. Data yang ditampilkan adalah ilustrasi.
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var menuBtn = document.getElementById('mobile-menu-btn');
+      var mobileNav = document.getElementById('mobile-nav');
+      if (menuBtn && mobileNav) {
+        menuBtn.addEventListener('click', function () {
+          var isHidden = mobileNav.hasAttribute('hidden');
+          if (isHidden) {
+            mobileNav.removeAttribute('hidden');
+            menuBtn.setAttribute('aria-expanded', 'true');
+          } else {
+            mobileNav.setAttribute('hidden', '');
+            menuBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      var taskList = document.getElementById('task-list');
+      var emptyState = document.getElementById('empty-state');
+      var toggleEmptyBtn = document.getElementById('toggle-empty-btn');
+      var filterBtns = document.querySelectorAll('[data-filter]');
+      var taskItems = document.querySelectorAll('[data-task-item]');
+
+      if (toggleEmptyBtn && taskList && emptyState) {
+        toggleEmptyBtn.addEventListener('click', function () {
+          var showingEmpty = !emptyState.hasAttribute('hidden');
+          if (showingEmpty) {
+            emptyState.setAttribute('hidden', '');
+            taskList.removeAttribute('hidden');
+          } else {
+            taskList.setAttribute('hidden', '');
+            emptyState.removeAttribute('hidden');
+          }
+        });
+      }
+
+      filterBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var filter = btn.getAttribute('data-filter');
+          filterBtns.forEach(function (b) {
+            var active = b === btn;
+            b.setAttribute('aria-pressed', String(active));
+            b.classList.toggle('bg-primary', active);
+            b.classList.toggle('text-on-primary', active);
+            b.classList.toggle('bg-surface', !active);
+            b.classList.toggle('text-primary', !active);
+            b.classList.toggle('border', !active);
+            b.classList.toggle('border-outline', !active);
+          });
+          if (emptyState && taskList) {
+            emptyState.setAttribute('hidden', '');
+            taskList.removeAttribute('hidden');
+          }
+          taskItems.forEach(function (item) {
+            var group = item.getAttribute('data-group');
+            var urgent = item.getAttribute('data-urgent') === 'true';
+            var show = filter === 'semua' || (filter === 'merah' && group === 'merah') || (filter === 'kuning' && group === 'kuning') || (filter === 'tenggat' && urgent);
+            if (show) item.removeAttribute('hidden');
+            else item.setAttribute('hidden', '');
+          });
+        });
+      });
+
+      var panelName = document.getElementById('panel-pasien-heading');
+      var panelStage = document.getElementById('panel-stage');
+      var panelDeadline = document.getElementById('panel-deadline');
+      var panelAction = document.getElementById('panel-action');
+
+      taskItems.forEach(function (item) {
+        item.addEventListener('click', function () {
+          taskItems.forEach(function (i) {
+            i.classList.remove('bg-surface-warm', 'border-2', 'border-primary');
+            i.classList.add('bg-surface-container', 'border', 'border-outline-variant');
+          });
+          item.classList.remove('bg-surface-container', 'border', 'border-outline-variant');
+          item.classList.add('bg-surface-warm', 'border-2', 'border-primary');
+
+          if (panelName) panelName.textContent = item.getAttribute('data-patient');
+          if (panelStage) panelStage.textContent = item.getAttribute('data-stage');
+          if (panelDeadline) panelDeadline.textContent = item.getAttribute('data-deadline');
+          if (panelAction) panelAction.textContent = item.getAttribute('data-action');
+        });
+      });
+
+      var daruratBtn = document.getElementById('kasus-darurat-btn');
+      var daruratDialog = document.getElementById('darurat-dialog');
+      var daruratCancel = document.getElementById('darurat-cancel-btn');
+      var daruratConfirm = document.getElementById('darurat-confirm-btn');
+      if (daruratBtn && daruratDialog && daruratCancel && daruratConfirm) {
+        daruratBtn.addEventListener('click', function () {
+          daruratDialog.removeAttribute('hidden');
+        });
+        daruratCancel.addEventListener('click', function () {
+          daruratDialog.setAttribute('hidden', '');
+        });
+        daruratConfirm.addEventListener('click', function () {
+          daruratDialog.setAttribute('hidden', '');
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

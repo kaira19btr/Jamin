@@ -1,0 +1,620 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bantuan dan Keamanan — JAMIN</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="40c8469836539545===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'navy': '#04305F',
+        'dark-navy': '#041438',
+        'blue': '#04498A',
+        'gold': '#EDB104',
+        'dark-gold': '#A97C00',
+        'light-blue': '#EEF3F8',
+        'cream': '#FFF9E9',
+        'white': '#FFFFFF',
+        'primary': '#04305F',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#04498A',
+        'primary-deep': '#041438',
+        'secondary': '#EDB104',
+        'on-secondary': '#041438',
+        'secondary-dark': '#A97C00',
+        'surface': '#FFFFFF',
+        'on-surface': '#041438',
+        'surface-container': '#EEF3F8',
+        'on-surface-container': '#041438',
+        'surface-warm': '#FFF9E9',
+        'on-surface-warm': '#041438',
+        'surface-muted': '#42474C',
+        'outline': '#C2C7CC',
+        'outline-variant': '#DEE3E8',
+        'success': '#146C2E',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EA',
+        'on-success-container': '#0D4D1F',
+        'warning': '#8C5A00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFF4D6',
+        'on-warning-container': '#402D00',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '56px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '54px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body min-h-screen flex flex-col">
+
+  <!-- Prototype Notice Bar -->
+  <div class="bg-surface-warm border-b border-outline-variant py-2 px-gutter-md md:px-gutter-lg">
+    <div class="max-w-[1200px] mx-auto flex items-center justify-center gap-2 text-center">
+      <span class="material-symbols-outlined text-lg text-secondary-dark shrink-0" aria-hidden="true">info</span>
+      <p class="font-label text-label-md text-on-surface-warm" data-design-text-token="label-md">
+        Prototipe. Data yang ditampilkan adalah ilustrasi.
+      </p>
+    </div>
+  </div>
+
+  <!-- Shared Top Navigation -->
+  <header class="bg-surface border-b border-outline-variant sticky top-0 z-30">
+    <div class="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg py-3 flex items-center justify-between gap-gutter-md">
+      <a href="../beranda/Beranda.html" class="inline-flex items-center gap-2 min-h-[48px] px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+        <span class="font-display text-headline-md text-primary tracking-tight" data-design-text-token="headline-md">JAMIN</span>
+      </a>
+
+      <nav aria-label="Navigasi utama" class="hidden lg:flex items-center gap-1">
+        <a href="../beranda/Beranda.html" class="min-h-[48px] px-3 inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container hover:text-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Beranda</a>
+        <a href="../jamin-cek/JaminCek.html" class="min-h-[48px] px-3 inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container hover:text-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">JAMIN CEK</a>
+        <a href="../jamin-urus/JaminUrus.html" class="min-h-[48px] px-3 inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container hover:text-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">JAMIN URUS</a>
+        <a href="../jamin-jaga/JaminJaga.html" class="min-h-[48px] px-3 inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container hover:text-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">JAMIN JAGA</a>
+        <a href="../peta-hambatan/PetaHambatan.html" class="min-h-[48px] px-3 inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container hover:text-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Peta Hambatan</a>
+        <a href="Bantuan.html" aria-current="page" class="min-h-[48px] px-3 inline-flex items-center rounded-md bg-surface-container text-primary font-label text-label-lg" data-design-text-token="label-lg">Bantuan</a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <!-- COMPONENT: button-primary -->
+        <a href="../jamin-cek/JaminCek.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="min-h-[48px] px-gutter-lg py-3 rounded-md bg-gradient-to-r from-gold to-dark-gold text-on-secondary font-label text-label-lg inline-flex items-center justify-center gap-2 transition-colors duration-state-change ease-state-change hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <span data-design-text-token="label-lg">Mulai Cek</span>
+        </a>
+
+        <!-- COMPONENT: button-icon -->
+        <button id="mobile-menu-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="mobile-nav" class="lg:hidden min-w-[48px] min-h-[48px] rounded-md border border-outline-variant bg-surface text-primary inline-flex items-center justify-center transition-colors duration-state-change ease-state-change hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <span class="material-symbols-outlined text-2xl" aria-hidden="true">menu</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <nav id="mobile-nav" aria-label="Navigasi seluler" hidden class="lg:hidden border-t border-outline-variant bg-surface px-gutter-md py-gutter-md">
+      <div class="flex flex-col gap-2">
+        <a href="../beranda/Beranda.html" class="min-h-[48px] px-gutter-md inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container" data-design-text-token="label-lg">Beranda</a>
+        <a href="../jamin-cek/JaminCek.html" class="min-h-[48px] px-gutter-md inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container" data-design-text-token="label-lg">JAMIN CEK</a>
+        <a href="../jamin-urus/JaminUrus.html" class="min-h-[48px] px-gutter-md inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container" data-design-text-token="label-lg">JAMIN URUS</a>
+        <a href="../jamin-jaga/JaminJaga.html" class="min-h-[48px] px-gutter-md inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container" data-design-text-token="label-lg">JAMIN JAGA</a>
+        <a href="../peta-hambatan/PetaHambatan.html" class="min-h-[48px] px-gutter-md inline-flex items-center rounded-md text-on-surface font-label text-label-lg hover:bg-surface-container" data-design-text-token="label-lg">Peta Hambatan</a>
+        <a href="Bantuan.html" aria-current="page" class="min-h-[48px] px-gutter-md inline-flex items-center rounded-md bg-surface-container text-primary font-label text-label-lg" data-design-text-token="label-lg">Bantuan</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1">
+
+    <!-- Page Header: Navy-to-Blue Gradient -->
+    <section class="bg-gradient-to-br from-navy to-blue text-on-primary py-gutter-xl px-gutter-md md:px-gutter-lg">
+      <div class="max-w-[1200px] mx-auto flex flex-col gap-gutter-sm">
+        <span class="inline-flex items-center gap-2 self-start px-3 py-1.5 rounded-full bg-surface-warm text-on-surface-warm">
+          <span class="material-symbols-outlined text-lg text-secondary-dark shrink-0" aria-hidden="true">support_agent</span>
+          <span class="font-label text-label-md" data-design-text-token="label-md">Bantuan dan Keamanan</span>
+        </span>
+
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-on-primary text-balance">
+          Butuh bantuan? Kamu tidak sendirian.
+        </h1>
+
+        <p class="font-body text-body-lg text-on-primary max-w-2xl text-pretty" data-design-text-token="body-lg">
+          Pilih situasi yang paling dekat dengan kondisimu saat ini, atau pelajari cara JAMIN menjaga keamanan dan privasi keluarga.
+        </p>
+      </div>
+    </section>
+
+    <div class="py-gutter-xl px-gutter-md md:px-gutter-lg">
+      <div class="max-w-[1200px] mx-auto flex flex-col gap-gutter-xl">
+
+        <!-- Three Help Cards -->
+        <section aria-label="Bantuan cepat sesuai kondisi" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+          <!-- Card 1 -->
+          <article class="bg-surface rounded-lg border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-2xl" aria-hidden="true">assignment_late</span>
+              </div>
+              <h2 class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">
+                Status saya nonaktif
+              </h2>
+              <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                Tetap tenang dan jangan batalkan jadwal berobat. Buka tiket JAMIN URUS agar pendamping muda membantu menyiapkan langkah berikutnya.
+              </p>
+            </div>
+            <a href="../jamin-urus/JaminUrus.html" class="min-h-[48px] px-gutter-md py-2 rounded-md border border-primary text-primary font-label text-label-lg inline-flex items-center justify-center gap-2 hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Buka JAMIN URUS</span>
+              <span class="material-symbols-outlined text-xl" aria-hidden="true">arrow_forward</span>
+            </a>
+          </article>
+
+          <!-- Card 2 -->
+          <article class="bg-surface rounded-lg border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-2xl" aria-hidden="true">event_available</span>
+              </div>
+              <h2 class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">
+                Jadwal berobat saya sudah dekat
+              </h2>
+              <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                Tetap berangkat sesuai jadwal terapi. Laporkan statusmu di JAMIN CEK agar tim pendamping segera menghubungi petugas terkait.
+              </p>
+            </div>
+            <a href="../jamin-cek/JaminCek.html" class="min-h-[48px] px-gutter-md py-2 rounded-md border border-primary text-primary font-label text-label-lg inline-flex items-center justify-center gap-2 hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Cek Status Sekarang</span>
+              <span class="material-symbols-outlined text-xl" aria-hidden="true">arrow_forward</span>
+            </a>
+          </article>
+
+          <!-- Card 3 -->
+          <article class="bg-surface rounded-lg border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-2xl" aria-hidden="true">call</span>
+              </div>
+              <h2 class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">
+                Saya tidak punya ponsel pintar
+              </h2>
+              <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                Kamu tetap bisa dibantu. Gunakan telepon biasa, minta anggota keluarga melaporkan, atau hubungi pendamping lewat nomor resmi JAMIN.
+              </p>
+            </div>
+            <a href="#kontak-resmi" class="min-h-[48px] px-gutter-md py-2 rounded-md border border-primary text-primary font-label text-label-lg inline-flex items-center justify-center gap-2 hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Lihat Kontak Resmi</span>
+              <span class="material-symbols-outlined text-xl" aria-hidden="true">arrow_forward</span>
+            </a>
+          </article>
+        </section>
+
+        <!-- Emergency Section -->
+        <section aria-label="Peringatan kondisi gawat darurat" class="bg-error-container rounded-lg border-2 border-error p-gutter-lg flex flex-col sm:flex-row items-start sm:items-center gap-gutter-md">
+          <div class="w-12 h-12 rounded-full bg-error text-on-error flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-2xl" aria-hidden="true">emergency</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="inline-flex items-center gap-1.5 self-start px-2.5 py-0.5 rounded-full bg-error text-on-error font-label text-label-sm">
+              <span class="material-symbols-outlined text-sm" aria-hidden="true">priority_high</span>
+              <span>Darurat Medis</span>
+            </span>
+            <h2 class="font-headline text-headline-md text-on-error-container" data-design-text-token="headline-md">
+              Kondisi gawat? Segera ke IGD terdekat. Jangan menunggu berkas.
+            </h2>
+          </div>
+        </section>
+
+        <!-- Cara Memastikan Kader JAMIN Asli -->
+        <section aria-label="Cara memastikan kader JAMIN asli" class="bg-surface rounded-lg border border-outline-variant p-gutter-lg flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-1">
+            <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-primary" data-design-text-token="headline-lg">
+              Cara memastikan kader JAMIN asli
+            </h2>
+            <p class="font-body text-body-md text-surface-muted" data-design-text-token="body-md">
+              Lakukan tiga pemeriksaan sederhana ini setiap kali ada pendamping yang menghubungi atau menemui keluargamu.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+            <div class="bg-surface-container rounded-lg p-gutter-md flex items-start gap-gutter-md">
+              <div class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-2xl" aria-hidden="true">badge</span>
+              </div>
+              <div>
+                <h3 class="font-headline text-headline-sm text-primary" data-design-text-token="headline-sm">1. Cek tanda pengenal</h3>
+                <p class="font-body text-body-md text-on-surface mt-1" data-design-text-token="body-md">
+                  Minta kader menunjukkan tanda pengenal resmi JAMIN sebelum mulai pendampingan.
+                </p>
+              </div>
+            </div>
+
+            <div class="bg-surface-container rounded-lg p-gutter-md flex items-start gap-gutter-md">
+              <div class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-2xl" aria-hidden="true">local_hospital</span>
+              </div>
+              <div>
+                <h3 class="font-headline text-headline-sm text-primary" data-design-text-token="headline-sm">2. Tanyakan ke puskesmas</h3>
+                <p class="font-body text-body-md text-on-surface mt-1" data-design-text-token="body-md">
+                  Jika ragu, tanyakan langsung ke petugas puskesmas setempat atau hubungi nomor resmi JAMIN.
+                </p>
+              </div>
+            </div>
+
+            <div class="bg-surface-container rounded-lg p-gutter-md flex items-start gap-gutter-md">
+              <div class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-2xl" aria-hidden="true">gpp_bad</span>
+              </div>
+              <div>
+                <h3 class="font-headline text-headline-sm text-primary" data-design-text-token="headline-sm">3. Jangan beri uang atau OTP</h3>
+                <p class="font-body text-body-md text-on-surface mt-1" data-design-text-token="body-md">
+                  Pendampingan JAMIN gratis dan tidak pernah meminta uang, PIN, kata sandi, atau kode OTP.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Two-Column Privacy Section -->
+        <section aria-label="Privasi dan perlindungan data" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+          <!-- Column 1: Yang kami catat -->
+          <article class="bg-surface rounded-lg border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-2xl" aria-hidden="true">edit_note</span>
+              </div>
+              <div>
+                <h2 class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">
+                  Yang kami catat
+                </h2>
+                <p class="font-body text-body-md text-surface-muted" data-design-text-token="body-md">
+                  Hanya informasi minimal untuk pendampingan
+                </p>
+              </div>
+            </div>
+
+            <ul class="flex flex-col gap-3">
+              <li class="flex items-center gap-3 font-body text-body-md text-on-surface">
+                <span class="material-symbols-outlined text-xl text-success shrink-0" aria-hidden="true">check_circle</span>
+                <span>Nama panggilan</span>
+              </li>
+              <li class="flex items-center gap-3 font-body text-body-md text-on-surface">
+                <span class="material-symbols-outlined text-xl text-success shrink-0" aria-hidden="true">check_circle</span>
+                <span>Kontak</span>
+              </li>
+              <li class="flex items-center gap-3 font-body text-body-md text-on-surface">
+                <span class="material-symbols-outlined text-xl text-success shrink-0" aria-hidden="true">check_circle</span>
+                <span>Warna risiko (Merah, Kuning, atau Hijau)</span>
+              </li>
+              <li class="flex items-center gap-3 font-body text-body-md text-on-surface">
+                <span class="material-symbols-outlined text-xl text-success shrink-0" aria-hidden="true">check_circle</span>
+                <span>Jadwal berobat</span>
+              </li>
+              <li class="flex items-center gap-3 font-body text-body-md text-on-surface">
+                <span class="material-symbols-outlined text-xl text-success shrink-0" aria-hidden="true">check_circle</span>
+                <span>Tahap tiket</span>
+              </li>
+            </ul>
+          </article>
+
+          <!-- Column 2: Yang tidak kami minta -->
+          <article class="bg-surface-warm rounded-lg border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-full bg-error text-on-error flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-2xl" aria-hidden="true">shield_lock</span>
+              </div>
+              <div>
+                <h2 class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">
+                  Yang tidak kami minta
+                </h2>
+                <p class="font-body text-body-md text-on-surface-warm" data-design-text-token="body-md">
+                  Berkas dan rahasia pribadi tetap dipegang pasien
+                </p>
+              </div>
+            </div>
+
+            <ul class="flex flex-col gap-3">
+              <li class="flex items-center gap-3 font-body text-body-md text-on-surface">
+                <span class="material-symbols-outlined text-xl text-error shrink-0" aria-hidden="true">cancel</span>
+                <span>NIK</span>
+              </li>
+              <li class="flex items-center gap-3 font-body text-body-md text-on-surface">
+                <span class="material-symbols-outlined text-xl text-error shrink-0" aria-hidden="true">cancel</span>
+                <span>Diagnosis medis</span>
+              </li>
+              <li class="flex items-center gap-3 font-body text-body-md text-on-surface">
+                <span class="material-symbols-outlined text-xl text-error shrink-0" aria-hidden="true">cancel</span>
+                <span>Foto berkas</span>
+              </li>
+              <li class="flex items-center gap-3 font-body text-body-md text-on-surface">
+                <span class="material-symbols-outlined text-xl text-error shrink-0" aria-hidden="true">cancel</span>
+                <span>PIN</span>
+              </li>
+              <li class="flex items-center gap-3 font-body text-body-md text-on-surface">
+                <span class="material-symbols-outlined text-xl text-error shrink-0" aria-hidden="true">cancel</span>
+                <span>Kode OTP atau kata sandi</span>
+              </li>
+            </ul>
+          </article>
+        </section>
+
+        <!-- Searchable FAQ Accordion (6 Questions) -->
+        <section aria-label="Pertanyaan yang sering diajukan" class="bg-surface rounded-lg border border-outline-variant p-gutter-lg flex flex-col gap-gutter-lg">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+            <div>
+              <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-primary" data-design-text-token="headline-lg">
+                Pertanyaan Umum
+              </h2>
+              <p class="font-body text-body-md text-surface-muted mt-1" data-design-text-token="body-md">
+                Cari jawaban cepat tentang layanan dan keamanan JAMIN.
+              </p>
+            </div>
+
+            <div class="w-full md:w-80">
+              <label for="faq-search" class="sr-only">Cari pertanyaan</label>
+              <div class="relative">
+                <span class="material-symbols-outlined text-xl text-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+                <input id="faq-search" type="search" placeholder="Cari pertanyaan..." class="w-full min-h-[48px] pl-10 pr-gutter-md py-2 rounded-md border border-outline bg-surface text-on-surface font-body text-body-md focus:border-primary focus:ring-primary">
+              </div>
+            </div>
+          </div>
+
+          <div id="faq-list" class="flex flex-col divide-y divide-outline-variant border-t border-b border-outline-variant">
+            <!-- FAQ 1 -->
+            <div class="faq-item py-2" data-faq-text="apakah jamin mengambil data langsung dari bpjs kesehatan cek status mandiri">
+              <button type="button" aria-expanded="true" class="faq-trigger w-full min-h-[48px] py-3 flex items-center justify-between gap-4 text-left font-headline text-headline-sm text-primary hover:text-primary-hover">
+                <span>Apakah JAMIN membaca data langsung dari BPJS Kesehatan?</span>
+                <span class="material-symbols-outlined text-2xl shrink-0 faq-icon" aria-hidden="true">expand_less</span>
+              </button>
+              <div class="faq-panel pb-4 font-body text-body-md text-on-surface">
+                Tidak. Pasien atau keluarga mengecek status secara mandiri lewat kanal resmi (Mobile JKN, PANDAWA, atau telepon 165), lalu melaporkan hasilnya di JAMIN CEK.
+              </div>
+            </div>
+
+            <!-- FAQ 2 -->
+            <div class="faq-item py-2" data-faq-text="apakah layanan pendampingan jamin berbayar gratis biaya uang">
+              <button type="button" aria-expanded="false" class="faq-trigger w-full min-h-[48px] py-3 flex items-center justify-between gap-4 text-left font-headline text-headline-sm text-primary hover:text-primary-hover">
+                <span>Apakah pendampingan JAMIN berbayar?</span>
+                <span class="material-symbols-outlined text-2xl shrink-0 faq-icon" aria-hidden="true">expand_more</span>
+              </button>
+              <div class="faq-panel pb-4 font-body text-body-md text-on-surface" hidden>
+                Tidak. Seluruh pendampingan JAMIN gratis. Kader JAMIN tidak pernah meminta uang, imbalan, PIN, atau OTP dalam bentuk apa pun.
+              </div>
+            </div>
+
+            <!-- FAQ 3 -->
+            <div class="faq-item py-2" data-faq-text="jika kartu nonaktif apakah saya harus menunda jadwal berobat terapi">
+              <button type="button" aria-expanded="false" class="faq-trigger w-full min-h-[48px] py-3 flex items-center justify-between gap-4 text-left font-headline text-headline-sm text-primary hover:text-primary-hover">
+                <span>Jika status nonaktif, apakah saya harus menunda jadwal berobat?</span>
+                <span class="material-symbols-outlined text-2xl shrink-0 faq-icon" aria-hidden="true">expand_more</span>
+              </button>
+              <div class="faq-panel pb-4 font-body text-body-md text-on-surface" hidden>
+                Jangan menunda terapi. Tetap berangkat berobat sesuai jadwal, dan hubungi pendamping agar kami bisa membantu proses di jalur JAMIN URUS.
+              </div>
+            </div>
+
+            <!-- FAQ 4 -->
+            <div class="faq-item py-2" data-faq-text="mengapa jamin tidak meminta nik diagnosis atau foto berkas">
+              <button type="button" aria-expanded="false" class="faq-trigger w-full min-h-[48px] py-3 flex items-center justify-between gap-4 text-left font-headline text-headline-sm text-primary hover:text-primary-hover">
+                <span>Mengapa JAMIN tidak meminta NIK, diagnosis, atau foto berkas?</span>
+                <span class="material-symbols-outlined text-2xl shrink-0 faq-icon" aria-hidden="true">expand_more</span>
+              </button>
+              <div class="faq-panel pb-4 font-body text-body-md text-on-surface" hidden>
+                Untuk melindungi privasi pasien dan keluarga. Berkas fisik tetap dipegang pasien, dan pendamping hanya mencatat progres tahapan tiket.
+              </div>
+            </div>
+
+            <!-- FAQ 5 -->
+            <div class="faq-item py-2" data-faq-text="bagaimana jika pasien lansia tidak punya ponsel pintar smartphone">
+              <button type="button" aria-expanded="false" class="faq-trigger w-full min-h-[48px] py-3 flex items-center justify-between gap-4 text-left font-headline text-headline-sm text-primary hover:text-primary-hover">
+                <span>Bagaimana jika pasien lansia tidak punya ponsel pintar?</span>
+                <span class="material-symbols-outlined text-2xl shrink-0 faq-icon" aria-hidden="true">expand_more</span>
+              </button>
+              <div class="faq-panel pb-4 font-body text-body-md text-on-surface" hidden>
+                Pendamping muda dapat menghubungi lewat telepon biasa atau melalui anggota keluarga yang mendampingi.
+              </div>
+            </div>
+
+            <!-- FAQ 6 -->
+            <div class="faq-item py-2" data-faq-text="apa fungsi jamin jaga setelah kartu kembali aktif">
+              <button type="button" aria-expanded="false" class="faq-trigger w-full min-h-[48px] py-3 flex items-center justify-between gap-4 text-left font-headline text-headline-sm text-primary hover:text-primary-hover">
+                <span>Apa fungsi JAMIN JAGA setelah kartu kembali aktif?</span>
+                <span class="material-symbols-outlined text-2xl shrink-0 faq-icon" aria-hidden="true">expand_more</span>
+              </button>
+              <div class="faq-panel pb-4 font-body text-body-md text-on-surface" hidden>
+                JAMIN JAGA mendampingi keluarga menyelesaikan perbaikan data di kelurahan atau Dinsos agar status kepesertaan tidak terputus lagi di bulan berikutnya.
+              </div>
+            </div>
+          </div>
+
+          <p id="faq-empty" hidden class="font-body text-body-md text-surface-muted py-2">
+            Tidak ada pertanyaan yang cocok dengan pencarianmu.
+          </p>
+        </section>
+
+        <!-- Contact Card with Placeholder -->
+        <section id="kontak-resmi" aria-label="Kontak resmi JAMIN" class="bg-surface rounded-lg border border-outline-variant p-gutter-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
+          <div class="flex items-start gap-gutter-md">
+            <div class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-2xl" aria-hidden="true">contact_phone</span>
+            </div>
+            <div class="flex flex-col gap-1">
+              <h2 class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">
+                Kontak Resmi JAMIN
+              </h2>
+              <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                Hubungi tim pendamping melalui nomor resmi: <strong class="text-primary">[Nomor resmi JAMIN]</strong>
+              </p>
+              <p class="font-label text-label-md text-surface-muted" data-design-text-token="label-md">
+                JAMIN tidak pernah meminta uang, PIN, atau OTP.
+              </p>
+            </div>
+          </div>
+
+          <a href="../jamin-cek/JaminCek.html" class="min-h-[48px] px-gutter-lg py-3 rounded-md bg-gradient-to-r from-gold to-dark-gold text-on-secondary font-label text-label-lg inline-flex items-center justify-center gap-2 hover:brightness-105 shrink-0">
+            <span data-design-text-token="label-lg">Mulai Cek Status</span>
+          </a>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Shared Footer -->
+  <footer class="bg-primary-deep text-on-primary py-gutter-xl px-gutter-md md:px-gutter-lg border-t border-primary">
+    <div class="max-w-[1200px] mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
+      <div class="flex flex-col gap-1">
+        <span class="font-display text-headline-md text-on-primary" data-design-text-token="headline-md">JAMIN</span>
+        <p class="font-body text-body-md text-on-primary" data-design-text-token="body-md">
+          Jaringan Anak Muda untuk Informasi dan Navigasi Jaminan Kesehatan — Palembang
+        </p>
+      </div>
+
+      <div class="flex flex-col md:items-end gap-2">
+        <p class="font-label text-label-lg text-gold" data-design-text-token="label-lg">
+          JAMIN tidak pernah meminta uang, PIN, atau OTP.
+        </p>
+        <p class="font-body text-body-md text-on-primary" data-design-text-token="body-md">
+          Dibuat oleh Tim Avanomics
+        </p>
+        <p class="font-label text-label-md text-outline" data-design-text-token="label-md">
+          Prototipe. Data yang ditampilkan adalah ilustrasi.
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var menuBtn = document.getElementById('mobile-menu-btn');
+      var mobileNav = document.getElementById('mobile-nav');
+      if (menuBtn && mobileNav) {
+        menuBtn.addEventListener('click', function () {
+          var isHidden = mobileNav.hasAttribute('hidden');
+          if (isHidden) {
+            mobileNav.removeAttribute('hidden');
+            menuBtn.setAttribute('aria-expanded', 'true');
+          } else {
+            mobileNav.setAttribute('hidden', '');
+            menuBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      var faqTriggers = document.querySelectorAll('.faq-trigger');
+      faqTriggers.forEach(function (trigger) {
+        trigger.addEventListener('click', function () {
+          var expanded = trigger.getAttribute('aria-expanded') === 'true';
+          var panel = trigger.nextElementSibling;
+          var icon = trigger.querySelector('.faq-icon');
+          trigger.setAttribute('aria-expanded', String(!expanded));
+          if (panel) {
+            if (expanded) {
+              panel.setAttribute('hidden', '');
+            } else {
+              panel.removeAttribute('hidden');
+            }
+          }
+          if (icon) {
+            icon.textContent = expanded ? 'expand_more' : 'expand_less';
+          }
+        });
+      });
+
+      var searchInput = document.getElementById('faq-search');
+      var faqItems = document.querySelectorAll('.faq-item');
+      var faqEmpty = document.getElementById('faq-empty');
+
+      if (searchInput) {
+        searchInput.addEventListener('input', function () {
+          var q = searchInput.value.trim().toLowerCase();
+          var visibleCount = 0;
+          faqItems.forEach(function (item) {
+            var text = (item.textContent + ' ' + (item.getAttribute('data-faq-text') || '')).toLowerCase();
+            var match = !q || text.indexOf(q) !== -1;
+            if (match) {
+              item.removeAttribute('hidden');
+              visibleCount++;
+            } else {
+              item.setAttribute('hidden', '');
+            }
+          });
+          if (faqEmpty) {
+            if (visibleCount === 0) {
+              faqEmpty.removeAttribute('hidden');
+            } else {
+              faqEmpty.setAttribute('hidden', '');
+            }
+          }
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
