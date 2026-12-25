@@ -39,7 +39,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
   const getRoute = (id: RouteId) => routes.find((r) => r.id === id)!;
 
   return (
-    <div className="cmd-card p-6 flex flex-col gap-6">
+    <div data-demo-id="route-map-section" className="cmd-card p-6 flex flex-col gap-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-full bg-primary text-gold flex items-center justify-center shrink-0">
@@ -57,7 +57,12 @@ export const RouteMap: React.FC<RouteMapProps> = ({
 
         {/* Live Deadline Ring */}
         <div className="flex items-center gap-4 cmd-subsurface px-4 py-3 shrink-0">
-          <svg viewBox="0 0 112 112" className="w-20 h-20 shrink-0" role="img" aria-label={`Sisa waktu ${daysRemaining} hari`}>
+          <svg
+            viewBox="0 0 112 112"
+            className="w-24 h-24 shrink-0"
+            role="img"
+            aria-label={`Sisa waktu ${Math.abs(daysRemaining)} hari`}
+          >
             <circle
               cx="56"
               cy="56"
@@ -87,17 +92,17 @@ export const RouteMap: React.FC<RouteMapProps> = ({
               className="text-primary dark:text-white font-bold"
               fontSize="20"
             >
-              {daysRemaining < 0 ? `${Math.abs(daysRemaining)}h` : `${daysRemaining}h`}
+              {Math.abs(daysRemaining)}
             </text>
             <text
               x="56"
-              y="73"
+              y="72"
               textAnchor="middle"
               fill="currentColor"
               className="text-surface-muted dark:text-slate-300"
-              fontSize="11"
+              fontSize="12"
             >
-              {daysRemaining < 0 ? 'lewat' : 'tersisa'}
+              {daysRemaining < 0 ? 'hari lewat' : 'hari'}
             </text>
           </svg>
           <div>
@@ -111,9 +116,9 @@ export const RouteMap: React.FC<RouteMapProps> = ({
         </div>
       </div>
 
-      {/* Connected glowing edges visualization */}
+      {/* Route cards: 1 col mobile, 2 cols 640–1279px (tablet/laptop), 4 cols >=1280px */}
       <div className="relative">
-        <div className="hidden lg:block absolute inset-x-10 top-1/2 -translate-y-1/2 pointer-events-none">
+        <div className="hidden xl:block absolute inset-x-10 top-1/2 -translate-y-1/2 pointer-events-none">
           <svg viewBox="0 0 800 40" className="w-full h-10" aria-hidden="true">
             <line
               x1="40"
@@ -136,18 +141,21 @@ export const RouteMap: React.FC<RouteMapProps> = ({
           </svg>
         </div>
 
-        <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {(['A', 'B', 'C', 'D'] as RouteId[]).map((id) => {
             const route = getRoute(id);
             const selected = selectedRouteId === id;
             const isDanger = id === 'D' && route.active;
+            const isPendingCheck = route.statusLabel === 'Perlu diperiksa pendamping';
             const borderStyle = selected
               ? 'border-2 border-gold shadow-[0_0_24px_rgba(237,177,4,0.35)]'
               : isDanger
                 ? 'border-2 border-error shadow-[0_0_22px_rgba(220,38,38,0.3)]'
-                : route.active
-                  ? 'border-2 border-sky-glow/80 shadow-[0_0_20px_rgba(56,189,248,0.25)]'
-                  : 'border border-outline-variant dark:border-white/15 opacity-85';
+                : isPendingCheck
+                  ? 'border-2 border-gold/80'
+                  : route.active || route.statusLabel === 'Selesai'
+                    ? 'border-2 border-sky-glow/80 shadow-[0_0_20px_rgba(56,189,248,0.22)]'
+                    : 'border border-outline-variant dark:border-white/15 opacity-90';
 
             return (
               <button
@@ -156,7 +164,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
                 onClick={() => onSelectRoute(route)}
                 className={`text-left rounded-xl p-5 flex flex-col justify-between gap-4 min-h-[180px] cursor-pointer transition-all duration-150 hover:-translate-y-0.5 bg-surface dark:bg-[#07204d] ${borderStyle}`}
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div
                     className={`w-11 h-11 rounded-full flex items-center justify-center font-headline text-headline-sm shrink-0 ${
                       isDanger
@@ -172,21 +180,23 @@ export const RouteMap: React.FC<RouteMapProps> = ({
                     className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold ${
                       isDanger
                         ? 'bg-error-container text-on-error-container'
-                        : route.active
-                          ? 'bg-success-container text-on-success-container'
-                          : route.statusLabel === 'Ditolak'
-                            ? 'bg-error-container text-on-error-container'
-                            : 'bg-surface-container dark:bg-white/10 text-surface-muted dark:text-slate-200'
+                        : isPendingCheck
+                          ? 'bg-warning-container text-on-warning-container'
+                          : route.active || route.statusLabel === 'Selesai'
+                            ? 'bg-success-container text-on-success-container'
+                            : route.statusLabel === 'Ditolak'
+                              ? 'bg-error-container text-on-error-container'
+                              : 'bg-surface-container dark:bg-white/10 text-surface-muted dark:text-slate-200'
                     }`}
                   >
-                    {isDanger ? (
-                      <AlertTriangle className="w-4 h-4" aria-hidden="true" />
-                    ) : route.active ? (
-                      <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                    {isDanger || isPendingCheck ? (
+                      <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    ) : route.active || route.statusLabel === 'Selesai' ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                     ) : route.statusLabel === 'Ditolak' ? (
-                      <XCircle className="w-4 h-4" aria-hidden="true" />
+                      <XCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                     ) : (
-                      <PauseCircle className="w-4 h-4" aria-hidden="true" />
+                      <PauseCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                     )}
                     <span>{route.statusLabel}</span>
                   </span>

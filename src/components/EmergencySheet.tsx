@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   Building2,
@@ -25,19 +26,19 @@ export const EmergencySheet: React.FC<EmergencySheetProps> = ({ onNavigate }) =>
     return () => window.removeEventListener('keydown', onKey);
   }, [emergencyOpen, setEmergencyOpen]);
 
-  if (!emergencyOpen) return null;
+  if (!emergencyOpen || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="darurat-sheet-title"
-      className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] bg-black/75 flex items-center justify-center p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) setEmergencyOpen(false);
       }}
     >
-      <div className="w-full max-w-lg bg-surface dark:bg-[#081533] text-on-surface dark:text-white rounded-xl border-2 border-error p-6 flex flex-col gap-5 shadow-2xl animate-page-enter">
+      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-surface dark:bg-[#081533] text-on-surface dark:text-white rounded-2xl border-2 border-error p-6 flex flex-col gap-5 shadow-2xl animate-page-enter">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-full bg-error text-on-error flex items-center justify-center shrink-0">
@@ -56,7 +57,7 @@ export const EmergencySheet: React.FC<EmergencySheetProps> = ({ onNavigate }) =>
             type="button"
             onClick={() => setEmergencyOpen(false)}
             aria-label="Tutup panduan darurat"
-            className="min-w-[48px] min-h-[48px] rounded-md border border-outline-variant dark:border-red-400/40 flex items-center justify-center cursor-pointer"
+            className="min-w-[48px] min-h-[48px] rounded-md border border-outline-variant dark:border-red-400/40 flex items-center justify-center cursor-pointer shrink-0"
           >
             <X className="w-6 h-6" aria-hidden="true" />
           </button>
@@ -123,6 +124,7 @@ export const EmergencySheet: React.FC<EmergencySheetProps> = ({ onNavigate }) =>
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

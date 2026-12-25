@@ -8,32 +8,29 @@ import {
   GitBranch,
   HelpCircle,
   MapPin,
+  Settings2,
   ShieldCheck,
   UserCheck,
-  Users,
 } from 'lucide-react';
 import { useJamin } from '../context/JaminContext';
 import { BERANDA_FAQS } from '../data/patientsData';
-import { PageRoute, PatientRecord } from '../types';
+import { PageRoute } from '../types';
 import { IntiJaminan3D } from '../components/IntiJaminan3D';
 import { AnimatedNumber } from '../components/AnimatedNumber';
-import { evaluateRoutes } from '../utils/caseRules';
+import {
+  RISK_GROUP_INFO,
+  evaluateRoutes,
+  getInsuranceStatusLabel,
+  getShieldVisualState,
+  getTicketStatusLabel,
+  getUrgencyLabel,
+} from '../utils/caseRules';
 import { computeAnalytics, maskSmallCount } from '../utils/analytics';
-import { diffDays, formatDateId } from '../utils/dateUtils';
+import { formatDateId, formatDaysCountdownId } from '../utils/dateUtils';
 
 interface BerandaPageProps {
   onNavigate: (route: PageRoute) => void;
 }
-
-const FEATURED_IDS = ['p-01', 'p-02', 'p-03', 'p-04', 'p-05', 'p-06', 'p-07', 'p-08'];
-
-const STATUS_LABELS: Record<PatientRecord['status'], string> = {
-  aktif: 'Aktif',
-  nonaktif: 'Nonaktif',
-  diproses: 'Sedang diproses',
-  pulih: 'Pulih (data dalam pemantauan)',
-  belum_cek: 'Belum cek',
-};
 
 const PROBLEM_CARDS = [
   {
@@ -78,7 +75,7 @@ const TIMELINE_STEPS = [
   {
     step: '1',
     title: 'Pasang pengingat',
-    description: 'Catat jadwal kontrol bulanan di JAMIN CEK.',
+    description: 'Catat jadwal kontrol berulang di JAMIN CEK.',
     route: 'jamin-cek' as PageRoute,
   },
   {
@@ -90,14 +87,14 @@ const TIMELINE_STEPS = [
   {
     step: '3',
     title: 'Buka jalur bantuan',
-    description: 'Tiket otomatis terhubung ke Ruang Pendamping.',
+    description: 'Tiket otomatis terhubung ke pendamping.',
     route: 'jamin-urus' as PageRoute,
   },
   {
     step: '4',
-    title: 'Simulasi keputusan',
-    description: 'Catat persetujuan atau alihkan ke Jalur C.',
-    route: 'ruang-pendamping' as PageRoute,
+    title: 'Keputusan Koordinator',
+    description: 'Catat persetujuan setelah 5 berkas lengkap.',
+    route: 'jamin-urus' as PageRoute,
   },
   {
     step: '5',
@@ -113,7 +110,6 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
     tickets,
     activePatient,
     activeTicket,
-    selectActivePatient,
     currentDate,
     lite2DMode,
     setLite2DMode,
@@ -122,11 +118,16 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
     openDetail,
     setEmergencyOpen,
     setPresentationOpen,
+    setDemoSettingsOpen,
   } = useJamin();
 
   const analytics = computeAnalytics(patients, tickets, currentDate, 'semua', 'semua');
   const patientEval = evaluateRoutes(activePatient, currentDate, activeTicket);
-  const daysToVisit = diffDays(currentDate, activePatient.nextVisitDate);
+  const insuranceLabel = getInsuranceStatusLabel(activePatient.status);
+  const ticketLabel = getTicketStatusLabel(activeTicket?.status);
+  const shieldVisualState = getShieldVisualState(activePatient, activeTicket);
+  const urgency = getUrgencyLabel(patientEval.daysUntilVisit);
+  const riskInfo = RISK_GROUP_INFO[activePatient.group];
 
   const openCoreShieldDetail = () => {
     const activeRouteNames = patientEval.routes
@@ -135,9 +136,9 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
       .join(', ');
 
     openDetail({
-      title: `Inti Jaminan · ${activePatient.nickname}`,
-      subtitle: `${activePatient.district} · Kelompok ${activePatient.group.toUpperCase()}`,
-      status: STATUS_LABELS[activePatient.status],
+      title: `Inti Jaminan · ${role === 'pasien' ? activePatient.nickname : `${activePatient.caseCode} (${activePatient.nickname})`}`,
+      subtitle: `${activePatient.district} · Kelompok ${riskInfo.label} (${riskInfo.essayDefinition})`,
+      status: `Jaminan: ${insuranceLabel} · Tiket: ${ticketLabel}`,
       statusTone:
         activePatient.status === 'aktif'
           ? 'success'
@@ -147,35 +148,29 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
               ? 'danger'
               : 'gold',
       meaning:
-        activePatient.status === 'aktif'
-          ? 'Perisai biru tenang menandakan kepesertaan siap dipakai. Tetap cek ulang 3 hari sebelum jadwal kontrol.'
-          : activePatient.status === 'pulih'
-            ? 'Kepingan perisai kembali menyatu setelah simulasi persetujuan. Perbaikan data wajib dikonfirmasi di JAMIN JAGA.'
-            : activePatient.status === 'diproses'
-              ? 'Cincin orbit berputar menandakan tiket sedang diproses pendamping pada jalur yang aktif.'
-              : activePatient.status === 'belum_cek'
-                ? 'Status belum diperiksa mandiri. Silakan lakukan pengecekan lewat kanal resmi lalu laporkan di JAMIN CEK.'
-                : `Retakan emas menandakan status nonaktif selama ${patientEval.inactiveMonths} bulan. Jangan menunda terapi dan segera jalankan jalur aktif.`,
+        shieldVisualState === 'aktif'
+          ? 'Perisai utuh bercahaya biru tenang menandakan Status Jaminan Aktif. Tetap cek ulang 3 hari sebelum jadwal.'
+          : shieldVisualState === 'pulih'
+            ? 'Kepingan perisai menyatu kembali setelah persetujuan Koordinator. Selesaikan 4 tugas perbaikan data di JAMIN JAGA.'
+            : shieldVisualState === 'diproses'
+              ? `Status Jaminan: ${insuranceLabel}, Status Tiket: ${ticketLabel}. Dua cincin orbit berputar menandakan tiket sedang dikawal pendamping.`
+              : `Retakan emas berkedip menandakan Status Jaminan Nonaktif (${patientEval.inactiveLabel}). Jangan menunda terapi.`,
       nextStep:
         activePatient.status === 'aktif'
-          ? 'Pertahankan pengingat bulan depan di JAMIN CEK.'
+          ? 'Pertahankan Alarm Berobat di JAMIN CEK.'
           : activePatient.status === 'pulih'
             ? 'Buka JAMIN JAGA untuk menyelesaikan konfirmasi 4 segmen perbaikan data.'
             : activePatient.status === 'belum_cek'
               ? 'Buka JAMIN CEK untuk mencatat hasil pemeriksaan status.'
-              : `Jalur yang tersedia saat ini: ${activeRouteNames || 'Jalur B (Perbaikan data)'}. Buka JAMIN URUS untuk melihat alasan lengkap.`,
+              : patientEval.needsCompanionCheck
+                ? 'Tanggal mulai nonaktif atau riwayat reaktivasi belum diketahui — perlu diperiksa pendamping.'
+                : `Jalur aktif saat ini: ${activeRouteNames || 'Jalur B (Perbaikan data)'}. Buka JAMIN URUS untuk rincian.`,
       responsible: activePatient.companion,
-      deadline: `Jadwal kontrol: ${formatDateId(activePatient.nextVisitDate)} (${
-        daysToVisit < 0
-          ? `lewat ${Math.abs(daysToVisit)} hari`
-          : daysToVisit === 0
-            ? 'hari ini'
-            : `${daysToVisit} hari lagi`
-      })`,
+      deadline: `Jadwal: ${formatDateId(activePatient.nextVisitDate)} (${formatDaysCountdownId(patientEval.daysUntilVisit)})`,
       history: [
         {
           date: formatDateId(activePatient.lastCheckedDate),
-          text: `Terakhir diperiksa. Status tercatat: ${STATUS_LABELS[activePatient.status]}.`,
+          text: `Status Jaminan terakhir: ${insuranceLabel}.`,
         },
         ...(activeTicket
           ? activeTicket.activities.slice(-3).map((act) => ({
@@ -187,37 +182,33 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
       actionLabel:
         activePatient.status === 'pulih'
           ? 'Buka JAMIN JAGA'
-          : activePatient.status === 'nonaktif' || activePatient.status === 'diproses'
+          : activePatient.status === 'nonaktif'
             ? 'Buka JAMIN URUS'
             : 'Buka JAMIN CEK',
       onAction: () =>
         onNavigate(
           activePatient.status === 'pulih'
             ? 'jamin-jaga'
-            : activePatient.status === 'nonaktif' || activePatient.status === 'diproses'
+            : activePatient.status === 'nonaktif'
               ? 'jamin-urus'
               : 'jamin-cek'
         ),
     });
   };
 
-  const featuredPatients = FEATURED_IDS.map((id) =>
-    patients.find((p) => p.id === id)
-  ).filter((p): p is PatientRecord => Boolean(p));
-
   return (
     <div className="flex flex-col gap-8">
-      {/* Hero Command Center with Interactive 3D Shield */}
-      <section className="cmd-hero p-6 sm:p-8 lg:p-10 text-white relative overflow-hidden">
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7 flex flex-col gap-5">
+      {/* Hero Command Center: stacks at 768–1279px (grid-cols-1 xl:grid-cols-12) */}
+      <section className="cmd-hero p-5 sm:p-8 xl:p-10 text-white relative overflow-hidden">
+        <div className="relative z-10 grid grid-cols-1 xl:grid-cols-12 gap-8 items-center">
+          <div className="xl:col-span-7 flex flex-col gap-5 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-sky-glow/40 text-sky-glow font-semibold">
-                <ShieldCheck className="w-5 h-5 text-gold" aria-hidden="true" />
+                <ShieldCheck className="w-5 h-5 text-gold shrink-0" aria-hidden="true" />
                 <span>Pusat Komando JAMIN · Palembang</span>
               </span>
               <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gold/15 border border-gold/50 text-gold font-semibold capitalize">
-                <UserCheck className="w-5 h-5" aria-hidden="true" />
+                <UserCheck className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>Peran: {role}</span>
               </span>
             </div>
@@ -233,63 +224,59 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
               menunda terapi.
             </p>
 
-            {/* Quick Active Patient Switcher */}
-            <div className="rounded-xl bg-[#041438]/75 border border-sky-glow/25 p-4 flex flex-col gap-3">
+            {/* Focused Case Summary (NO patient list on Pasien!) */}
+            <div className="rounded-xl bg-[#041438]/80 border border-sky-glow/25 p-4 flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label
-                  htmlFor="beranda-patient-select"
-                  className="font-semibold text-sky-glow flex items-center gap-2"
+                <span className="font-semibold text-white text-[18px]">
+                  {activePatient.nickname}
+                  {role !== 'pasien' && ` (${activePatient.caseCode})`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDemoSettingsOpen(true)}
+                  className="min-h-[48px] px-3 rounded-lg border border-sky-glow/35 text-sky-glow font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-white/10"
                 >
-                  <Users className="w-5 h-5" aria-hidden="true" />
-                  <span>Pasien Ilustrasi Aktif: {activePatient.nickname}</span>
-                </label>
-                <span className="text-slate-200 tabular-nums inline-flex items-center gap-1.5">
-                  <CalendarClock className="w-4 h-4 text-gold" aria-hidden="true" />
-                  <span>
-                    Kontrol: {formatDateId(activePatient.nextVisitDate)} (
-                    {daysToVisit < 0
-                      ? `lewat ${Math.abs(daysToVisit)} hari`
-                      : daysToVisit === 0
-                        ? 'hari ini'
-                        : `${daysToVisit} hari lagi`}
-                    )
-                  </span>
+                  <Settings2 className="w-4 h-4" aria-hidden="true" />
+                  <span>Pengaturan Demo</span>
+                </button>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <span className="px-3 py-1 rounded-full bg-white/15 text-white font-semibold">
+                  Status Jaminan: {insuranceLabel}
+                </span>
+                <span className="px-3 py-1 rounded-full bg-blue/50 text-sky-glow font-semibold border border-sky-glow/40">
+                  Status Tiket: {ticketLabel}
+                </span>
+                <span
+                  className={`px-3 py-1 rounded-full font-semibold ${
+                    activePatient.group === 'merah'
+                      ? 'bg-error text-white'
+                      : 'bg-gold text-dark-navy'
+                  }`}
+                >
+                  Risiko {riskInfo.label}: {riskInfo.essayDefinition}
+                </span>
+                <span
+                  className={`px-3 py-1 rounded-full font-semibold ${
+                    urgency.tone === 'danger'
+                      ? 'bg-red-950/90 text-red-200 border border-red-400'
+                      : urgency.tone === 'warning'
+                        ? 'bg-amber-950/90 text-amber-200 border border-gold'
+                        : 'bg-sky-950/90 text-sky-200 border border-sky-glow'
+                  }`}
+                >
+                  Urgensi: {urgency.label}
                 </span>
               </div>
 
-              <select
-                id="beranda-patient-select"
-                value={activePatient.id}
-                onChange={(e) => selectActivePatient(e.target.value)}
-                className="min-h-[48px] w-full rounded-lg border border-sky-glow/40 bg-[#07204d] text-white px-3 font-medium focus:border-gold focus:outline-none"
-              >
-                {patients.map((pt) => (
-                  <option key={pt.id} value={pt.id}>
-                    {pt.nickname} — {STATUS_LABELS[pt.status]} ({pt.district}
-                    {pt.everReactivated ? ', pernah reaktivasi' : ''})
-                  </option>
-                ))}
-              </select>
-
-              <div className="flex flex-wrap gap-2">
-                {featuredPatients.slice(0, easyMode ? 4 : 6).map((pt) => {
-                  const selected = pt.id === activePatient.id;
-                  return (
-                    <button
-                      key={pt.id}
-                      type="button"
-                      onClick={() => selectActivePatient(pt.id)}
-                      className={`min-h-[48px] px-3 rounded-lg font-semibold cursor-pointer transition-colors ${
-                        selected
-                          ? 'bg-gold text-dark-navy'
-                          : 'bg-white/10 text-white border border-white/20 hover:bg-white/20'
-                      }`}
-                    >
-                      {pt.nickname}
-                    </button>
-                  );
-                })}
-              </div>
+              <p className="text-slate-200 inline-flex items-center gap-2 tabular-nums">
+                <CalendarClock className="w-5 h-5 text-gold shrink-0" aria-hidden="true" />
+                <span>
+                  Jadwal berikutnya: {formatDateId(activePatient.nextVisitDate)} (
+                  {formatDaysCountdownId(patientEval.daysUntilVisit)})
+                </span>
+              </p>
             </div>
 
             <div className="flex flex-wrap gap-3 pt-1">
@@ -307,7 +294,7 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
                 onClick={() => setPresentationOpen(true)}
                 className="min-h-[48px] px-5 py-3 rounded-md border-2 border-white/50 text-white font-semibold hover:bg-white/10 cursor-pointer"
               >
-                Jalankan Mode Presentasi
+                Mode Presentasi
               </button>
 
               <button
@@ -321,9 +308,9 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
             </div>
           </div>
 
-          <div className="lg:col-span-5 flex flex-col items-center">
+          <div className="xl:col-span-5 flex flex-col items-center">
             <IntiJaminan3D
-              status={activePatient.status}
+              visualState={shieldVisualState}
               lite2D={lite2DMode}
               onToggleLite2D={() => setLite2DMode(!lite2DMode)}
               onTap={openCoreShieldDetail}
@@ -332,89 +319,94 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* Live Metrics Strip (Calculated from 24 Patients) */}
-      <section aria-label="Ringkasan langsung 24 pasien ilustrasi" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          {
-            label: 'Total Pasien Ilustrasi',
-            value: analytics.totalPatients,
-            suffix: '',
-            display: String(analytics.totalPatients),
-            sub: 'Tersebar di 3 kecamatan',
-            tone: 'info' as const,
-            meaning: 'Seluruh angka dan grafik dihitung langsung dari 24 profil pasien fiktif.',
-            nextStep: 'Buka Peta Hambatan untuk menyaring data berdasarkan wilayah atau tahap.',
-            target: 'peta-hambatan' as PageRoute,
-          },
-          {
-            label: 'Tahu Sebelum Berobat',
-            value: analytics.knownBeforeVisitPct,
-            suffix: '%',
-            display: `${analytics.knownBeforeVisitPct}%`,
-            sub: `${analytics.knownCount} pasien sudah melapor status`,
-            tone: 'success' as const,
-            meaning: 'Persentase pasien yang statusnya sudah dicek sebelum hari kontrol tiba.',
-            nextStep: 'Laporkan hasil pemeriksaan status di JAMIN CEK untuk meningkatkan angka ini.',
-            target: 'jamin-cek' as PageRoute,
-          },
-          {
-            label: 'Tiket Aktif',
-            value: analytics.openTicketsCount,
-            suffix: '',
-            display: maskSmallCount(analytics.openTicketsCount),
-            sub: `Lewat tenggat: ${maskSmallCount(analytics.overdueTicketsCount)}`,
-            tone: analytics.overdueTicketsCount > 0 ? ('danger' as const) : ('gold' as const),
-            meaning: 'Tiket terbuka atau diproses yang sedang ditangani Pendamping Muda. Angka 1–4 disamarkan sebagai <5.',
-            nextStep: 'Pantau dan selesaikan tiket aktif melalui Ruang Pendamping.',
-            target: 'ruang-pendamping' as PageRoute,
-          },
-          {
-            label: 'Data Selesai Diperbaiki',
-            value: analytics.dataCompletedPct,
-            suffix: '%',
-            display: `${analytics.dataCompletedPct}%`,
-            sub: `${analytics.dataCompletedCount} pasien terkonfirmasi lengkap`,
-            tone: 'success' as const,
-            meaning: 'Persentase pasien yang keempat tugas perbaikan datanya telah dikonfirmasi pendamping.',
-            nextStep: 'Konfirmasi segmen perisai di JAMIN JAGA.',
-            target: 'jamin-jaga' as PageRoute,
-          },
-        ].map((kpi) => (
-          <button
-            key={kpi.label}
-            type="button"
-            onClick={() =>
-              openDetail({
-                title: kpi.label,
-                subtitle: 'Indikator Langsung JAMIN',
-                status: kpi.display,
-                statusTone: kpi.tone,
-                meaning: kpi.meaning,
-                nextStep: kpi.nextStep,
-                responsible: 'Koordinator & Pendamping Muda',
-                deadline: `Diperbarui per ${formatDateId(currentDate)}`,
-                history: [
-                  {
-                    date: formatDateId(currentDate),
-                    text: `Dihitung otomatis dari ${patients.length} pasien dan ${tickets.length} tiket.`,
-                  },
-                ],
-                actionLabel: 'Buka Halaman Terkait',
-                onAction: () => onNavigate(kpi.target),
-              })
-            }
-            className="cmd-card p-5 text-left flex flex-col gap-2 cursor-pointer hover:border-gold transition-all hover:-translate-y-0.5"
-          >
-            <span className="font-semibold text-surface-muted dark:text-sky-glow">
-              {kpi.label}
-            </span>
-            <span className="font-display text-display-md text-primary dark:text-white tabular-nums">
-              {kpi.display === '<5' ? '<5' : <AnimatedNumber value={kpi.value} suffix={kpi.suffix} />}
-            </span>
-            <span className="text-surface-muted dark:text-slate-200">{kpi.sub}</span>
-          </button>
-        ))}
-      </section>
+      {/* Live Metrics Strip — hidden from Pasien (shows only own case!) */}
+      {role !== 'pasien' && (
+        <section
+          aria-label="Ringkasan langsung 24 kasus ilustrasi"
+          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+        >
+          {[
+            {
+              label: 'Total Kasus Ilustrasi',
+              value: analytics.totalPatients,
+              suffix: '',
+              display: String(analytics.totalPatients),
+              sub: '14 Merah · 10 Kuning',
+              tone: 'info' as const,
+              meaning: 'Dihitung langsung dari 24 kasus anonim (14 Merah terapi rutin, 10 Kuning kontrol berkala).',
+              nextStep: 'Buka Peta Hambatan untuk melihat analitik anonim lengkap.',
+              target: 'peta-hambatan' as PageRoute,
+            },
+            {
+              label: 'Tahu Sebelum Berobat',
+              value: analytics.knownBeforeVisitPct,
+              suffix: '%',
+              display: `${analytics.knownBeforeVisitPct}%`,
+              sub: `${maskSmallCount(analytics.knownCount)} kasus sudah melapor status`,
+              tone: 'success' as const,
+              meaning: 'Persentase kasus yang statusnya sudah dicek sebelum hari kontrol tiba.',
+              nextStep: 'Laporkan hasil cek di JAMIN CEK.',
+              target: 'jamin-cek' as PageRoute,
+            },
+            {
+              label: 'Tiket Aktif',
+              value: analytics.openTicketsCount,
+              suffix: '',
+              display: maskSmallCount(analytics.openTicketsCount),
+              sub: `Lewat tenggat: ${maskSmallCount(analytics.overdueTicketsCount)}`,
+              tone: analytics.overdueTicketsCount > 0 ? ('danger' as const) : ('gold' as const),
+              meaning: 'Tiket terbuka atau diproses. Hitungan 1–4 disamarkan sebagai <5.',
+              nextStep: 'Tangani tiket aktif melalui Ruang Pendamping.',
+              target: 'ruang-pendamping' as PageRoute,
+            },
+            {
+              label: 'Aktif & Data Lengkap',
+              value: analytics.activeCompleteCount,
+              suffix: '',
+              display: maskSmallCount(analytics.activeCompleteCount),
+              sub: 'Dikecualikan dari hambatan (Selesai)',
+              tone: 'success' as const,
+              meaning: 'Kasus aktif dengan keempat tugas data terkonfirmasi otomatis masuk tahap Selesai.',
+              nextStep: 'Pantau sisa perbaikan data di JAMIN JAGA.',
+              target: 'jamin-jaga' as PageRoute,
+            },
+          ].map((kpi) => (
+            <button
+              key={kpi.label}
+              type="button"
+              onClick={() =>
+                openDetail({
+                  title: kpi.label,
+                  subtitle: 'Indikator Langsung JAMIN',
+                  status: kpi.display,
+                  statusTone: kpi.tone,
+                  meaning: kpi.meaning,
+                  nextStep: kpi.nextStep,
+                  responsible: 'Koordinator & Pendamping Muda',
+                  deadline: `Diperbarui per ${formatDateId(currentDate)}`,
+                  history: [
+                    {
+                      date: formatDateId(currentDate),
+                      text: `Dihitung otomatis dari ${patients.length} kasus anonim dan ${tickets.length} tiket.`,
+                    },
+                  ],
+                  actionLabel: 'Buka Halaman Terkait',
+                  onAction: () => onNavigate(kpi.target),
+                })
+              }
+              className="cmd-card p-5 text-left flex flex-col gap-2 cursor-pointer hover:border-gold transition-all hover:-translate-y-0.5"
+            >
+              <span className="font-semibold text-surface-muted dark:text-sky-glow">
+                {kpi.label}
+              </span>
+              <span className="font-display text-display-md text-primary dark:text-white tabular-nums">
+                {kpi.display === '<5' ? '<5' : <AnimatedNumber value={kpi.value} suffix={kpi.suffix} />}
+              </span>
+              <span className="text-surface-muted dark:text-slate-200">{kpi.sub}</span>
+            </button>
+          ))}
+        </section>
+      )}
 
       {/* Safety Cream Banner */}
       <section className="cmd-card-warm p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
@@ -441,7 +433,7 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
         </button>
       </section>
 
-      {/* 3 Pillars Section */}
+      {/* 3 Pillars */}
       <section aria-labelledby="pilar-title" className="flex flex-col gap-4">
         <h2
           id="pilar-title"
@@ -456,17 +448,17 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
               title: 'JAMIN CEK',
               icon: ClipboardCheck,
               badge: 'Langkah 1',
-              desc: 'Atur Alarm Berobat, periksa status secara mandiri lewat kanal resmi, dan laporkan hasilnya dengan radar pemindai.',
+              desc: 'Atur Alarm Berobat berulang, periksa status secara mandiri lewat kanal resmi, dan laporkan hasilnya dengan radar pemindai.',
               detailStatus: 'Siap digunakan',
-              nextStep: 'Buka JAMIN CEK untuk memilih pasien dan melaporkan status.',
+              nextStep: 'Buka JAMIN CEK untuk melaporkan status terbaru.',
             },
             {
               route: 'jamin-urus' as PageRoute,
               title: 'JAMIN URUS',
               icon: GitBranch,
               badge: 'Langkah 2',
-              desc: 'Peta jalur bercahaya A sampai D, daftar periksa berkas di rumah, simulasi keputusan, dan pesan ke pendamping.',
-              detailStatus: `${analytics.openTicketsCount} tiket aktif`,
+              desc: 'Peta jalur bercahaya A sampai D, daftar periksa berkas di rumah, simulasi keputusan Koordinator, dan pesan ke pendamping.',
+              detailStatus: `Tiket: ${ticketLabel}`,
               nextStep: 'Buka JAMIN URUS untuk melihat alasan ketersediaan setiap jalur.',
             },
             {
@@ -475,7 +467,7 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
               icon: ShieldCheck,
               badge: 'Langkah 3',
               desc: 'Perisai 4 segmen untuk mengawal perbaikan data keluarga setelah status pulih agar tidak terputus kembali.',
-              detailStatus: `${analytics.dataCompletedPct}% selesai`,
+              detailStatus: `${activePatient.dataTasks.filter((t) => t.companionConfirmed).length} dari 4 tugas selesai`,
               nextStep: 'Buka JAMIN JAGA untuk melaporkan atau mengonfirmasi tugas data.',
             },
           ].map((pillar) => {
@@ -496,11 +488,11 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
                       meaning: pillar.desc,
                       nextStep: pillar.nextStep,
                       responsible: 'Pasien, keluarga & Pendamping Muda',
-                      deadline: 'Berkelanjutan setiap bulan',
+                      deadline: 'Berkelanjutan sesuai jadwal terapi',
                       history: [
                         {
                           date: formatDateId(currentDate),
-                          text: `Terhubung otomatis dengan data 24 pasien ilustrasi.`,
+                          text: 'Terhubung langsung dengan state lokal aplikasi.',
                         },
                       ],
                       actionLabel: `Buka ${pillar.title}`,
@@ -509,8 +501,8 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
                   }
                   className="text-left flex flex-col gap-3 cursor-pointer"
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="w-12 h-12 rounded-xl bg-primary text-gold flex items-center justify-center">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="w-12 h-12 rounded-xl bg-primary text-gold flex items-center justify-center shrink-0">
                       <Icon className="w-6 h-6" aria-hidden="true" />
                     </div>
                     <span className="px-3 py-1 rounded-full bg-surface-container dark:bg-blue/40 text-primary dark:text-sky-glow font-semibold">
@@ -539,10 +531,8 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* Secondary sections hidden slightly in Easy Mode for fewer choices */}
       {!easyMode && (
         <>
-          {/* Problem Cards */}
           <section aria-labelledby="masalah-title" className="flex flex-col gap-4">
             <h2
               id="masalah-title"
@@ -570,11 +560,11 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
                         history: [
                           {
                             date: formatDateId(currentDate),
-                            text: 'Dirangkum dari pola hambatan yang dipantau pada Peta Hambatan.',
+                            text: 'Dirangkum dari pola hambatan yang dipantau pendamping.',
                           },
                         ],
-                        actionLabel: 'Lihat Peta Hambatan',
-                        onAction: () => onNavigate('peta-hambatan'),
+                        actionLabel: role === 'pasien' ? 'Buka JAMIN CEK' : 'Lihat Peta Hambatan',
+                        onAction: () => onNavigate(role === 'pasien' ? 'jamin-cek' : 'peta-hambatan'),
                       })
                     }
                     className="cmd-card p-6 text-left flex flex-col gap-3 cursor-pointer hover:border-sky-glow/70 transition-all"
@@ -594,7 +584,6 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
             </div>
           </section>
 
-          {/* 5-Step Timeline */}
           <section aria-labelledby="alur-title" className="cmd-card p-6 sm:p-8 flex flex-col gap-5">
             <h2
               id="alur-title"
@@ -614,13 +603,13 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
                       status: 'Terhubung',
                       statusTone: 'info',
                       meaning: st.description,
-                      nextStep: `Ketuk tombol di bawah untuk langsung menuju halaman terkait langkah ${st.step}.`,
-                      responsible: 'Pasien & Pendamping Muda',
-                      deadline: 'Mengikuti jadwal kontrol pasien',
+                      nextStep: `Ketuk tombol di bawah untuk menuju halaman langkah ${st.step}.`,
+                      responsible: 'Pasien, Pendamping & Koordinator',
+                      deadline: 'Mengikuti jadwal terapi',
                       history: [
                         {
                           date: formatDateId(currentDate),
-                          text: 'Seluruh langkah saling tersambung di penyimpanan lokal peramban.',
+                          text: 'Seluruh langkah saling tersambung.',
                         },
                       ],
                       actionLabel: 'Buka Langkah Ini',
@@ -643,7 +632,6 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
             </div>
           </section>
 
-          {/* 4 FAQ Cards */}
           <section aria-labelledby="faq-beranda-title" className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2
@@ -672,7 +660,7 @@ export const BerandaPage: React.FC<BerandaPageProps> = ({ onNavigate }) => {
                       status: 'Informasi resmi prototipe',
                       statusTone: 'info',
                       meaning: faq.answer,
-                      nextStep: 'Buka halaman Bantuan & Keamanan jika membutuhkan penjelasan tambahan.',
+                      nextStep: 'Buka halaman Bantuan & Keamanan bila perlu penjelasan tambahan.',
                       responsible: 'Tim Pendamping JAMIN',
                       deadline: 'Tersedia kapan saja',
                       history: [

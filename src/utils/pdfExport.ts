@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { PatientRecord, RouteEvaluation, TicketRecord } from '../types';
 import { formatDateId } from './dateUtils';
+import { getInsuranceStatusLabel, getTicketStatusLabel } from './caseRules';
 
 export function downloadTicketPdf(
   ticket: TicketRecord,
@@ -12,7 +13,6 @@ export function downloadTicketPdf(
   const margin = 44;
   let y = 52;
 
-  // Header band
   doc.setFillColor(4, 48, 95);
   doc.rect(0, 0, 595, 92, 'F');
   doc.setTextColor(237, 177, 4);
@@ -21,7 +21,7 @@ export function downloadTicketPdf(
   doc.text('JAMIN - Ringkasan Tiket Pendampingan', margin, 36);
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(22);
-  doc.text(`Tiket ${ticket.id} - ${patient.nickname}`, margin, 66);
+  doc.text(`Tiket ${ticket.id} - ${patient.caseCode}`, margin, 66);
 
   y = 118;
   doc.setFillColor(255, 249, 233);
@@ -45,12 +45,13 @@ export function downloadTicketPdf(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(11);
   const infoLines = [
-    `Nama Panggilan: ${patient.nickname}`,
+    `Kode Kasus: ${patient.caseCode} (${patient.nickname})`,
     `Wilayah: ${patient.district}`,
     `Kelompok Risiko: ${patient.group.toUpperCase()}`,
     `Pendamping: ${ticket.companion}`,
-    `Status Tiket: ${ticket.status.replace('_', ' ')}`,
-    `Tahap Saat Ini: ${ticket.currentStage}`,
+    `Status Jaminan: ${getInsuranceStatusLabel(patient.status)}`,
+    `Status Tiket: ${getTicketStatusLabel(ticket.status)}`,
+    `Tahap Tiket: ${ticket.currentStage}`,
     `Tanggal Dibuat: ${formatDateId(ticket.createdAt)}`,
     `Batas Waktu: ${formatDateId(ticket.deadline)}`,
     `Tanggal Cetak (Simulasi): ${formatDateId(currentDate)}`,
@@ -101,7 +102,7 @@ export function downloadTicketPdf(
   doc.setFontSize(10);
   ticket.activities.slice(-6).forEach((act) => {
     const split = doc.splitTextToSize(
-      `${act.date} (${act.actor}): ${act.description}`,
+      `${formatDateId(act.date)} (${act.actor}): ${act.description}`,
       507
     );
     if (y > 760) {
@@ -112,7 +113,6 @@ export function downloadTicketPdf(
     y += split.length * 13 + 3;
   });
 
-  // Safety footer
   y = Math.min(790, Math.max(y + 18, 760));
   doc.setTextColor(4, 48, 95);
   doc.setFont('helvetica', 'bold');

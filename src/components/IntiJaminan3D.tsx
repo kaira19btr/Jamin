@@ -1,13 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { ShieldCheck, ShieldAlert, RefreshCw, Sparkles } from 'lucide-react';
-import { PatientCoreStatus } from '../types';
-
-export type ShieldVisualState = 'aktif' | 'nonaktif' | 'diproses' | 'pulih';
+import { RefreshCw, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+import { ShieldVisualState } from '../types';
 
 interface IntiJaminan3DProps {
-  status: PatientCoreStatus;
+  visualState: ShieldVisualState;
   lite2D: boolean;
   onToggleLite2D: () => void;
   onTap: () => void;
@@ -19,34 +17,29 @@ const STATE_LABELS: Record<
 > = {
   aktif: {
     title: 'Aktif · Cahaya Biru Tenang',
-    subtitle: 'Jaminan siap digunakan. Ketuk perisai untuk rincian penuh.',
-    badgeClass: 'bg-sky-500/20 text-sky-200 border border-sky-400/50',
+    subtitle: 'Perisai utuh dengan cahaya biru stabil. Ketuk untuk rincian penuh.',
+    badgeClass: 'bg-sky-500/20 text-sky-100 border border-sky-400/60',
     Icon: ShieldCheck,
   },
   nonaktif: {
     title: 'Nonaktif · Retakan Emas',
-    subtitle: 'Perlu tindak lanjut segera. Tetap berangkat berobat.',
-    badgeClass: 'bg-amber-500/20 text-amber-200 border border-gold/60',
+    subtitle: 'Retakan emas berkedip tanda perlu tindakan segera. Tetap berangkat berobat.',
+    badgeClass: 'bg-amber-500/25 text-amber-100 border border-gold/80',
     Icon: ShieldAlert,
   },
   diproses: {
     title: 'Diproses · Cincin Orbit',
-    subtitle: 'Pendampingan sedang berjalan di jalur JAMIN URUS.',
-    badgeClass: 'bg-blue-500/25 text-blue-100 border border-cyan-beam/60',
+    subtitle: 'Dua cincin orbit berputar menandakan tiket sedang diproses.',
+    badgeClass: 'bg-blue-500/30 text-blue-100 border border-cyan-beam/80',
     Icon: RefreshCw,
   },
   pulih: {
     title: 'Pulih · Kepingan Menyatu',
-    subtitle: 'Status kembali aktif. Lanjutkan perbaikan data di JAMIN JAGA.',
-    badgeClass: 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/50',
+    subtitle: 'Kepingan perisai menyatu kembali. Lanjutkan konfirmasi di JAMIN JAGA.',
+    badgeClass: 'bg-emerald-500/25 text-emerald-100 border border-emerald-400/70',
     Icon: Sparkles,
   },
 };
-
-function mapStatus(status: PatientCoreStatus): ShieldVisualState {
-  if (status === 'belum_cek') return 'nonaktif';
-  return status;
-}
 
 function createShieldShape(scale = 1): THREE.Shape {
   const s = new THREE.Shape();
@@ -89,7 +82,9 @@ function createQuadrantShape(quad: 'tl' | 'tr' | 'bl' | 'br'): THREE.Shape {
   return q;
 }
 
-const Shield2DFallback: React.FC<{ visualState: ShieldVisualState }> = ({ visualState }) => {
+const Shield2DFallback: React.FC<{ visualState: ShieldVisualState }> = ({
+  visualState,
+}) => {
   const isCrack = visualState === 'nonaktif';
   const isOrbit = visualState === 'diproses';
   const isRecover = visualState === 'pulih';
@@ -100,13 +95,15 @@ const Shield2DFallback: React.FC<{ visualState: ShieldVisualState }> = ({ visual
   return (
     <div className="relative w-full h-full flex items-center justify-center">
       <div
-        className="w-56 h-56 rounded-full opacity-50 blur-2xl animate-soft-glow"
+        className={`w-48 h-48 sm:w-56 sm:h-56 rounded-full blur-2xl ${
+          isCrack ? 'opacity-70 animate-soft-glow' : isOrbit ? 'opacity-65' : 'opacity-50'
+        }`}
         style={{ background: primaryColor }}
         aria-hidden="true"
       />
       <svg
-        viewBox="0 0 260 280"
-        className="w-60 h-64 relative z-10 drop-shadow-2xl"
+        viewBox="0 0 280 280"
+        className="w-56 h-56 sm:w-64 sm:h-64 relative z-10 drop-shadow-2xl"
         role="img"
         aria-label={`Perisai Inti Jaminan status ${visualState}`}
       >
@@ -116,62 +113,78 @@ const Shield2DFallback: React.FC<{ visualState: ShieldVisualState }> = ({ visual
             <stop offset="100%" stopColor={fillGradEnd} />
           </linearGradient>
         </defs>
+
         {isOrbit && (
           <>
             <ellipse
-              cx="130"
+              cx="140"
               cy="140"
-              rx="116"
+              rx="124"
               ry="34"
               fill="none"
               stroke="#56C2FF"
-              strokeWidth="3"
-              strokeDasharray="16 10"
+              strokeWidth="4"
+              strokeDasharray="18 10"
               className="animate-flow-fast"
-              transform="rotate(-18 130 140)"
+              transform="rotate(-20 140 140)"
             />
             <ellipse
-              cx="130"
+              cx="140"
               cy="140"
-              rx="102"
+              rx="112"
               ry="28"
               fill="none"
               stroke="#EDB104"
-              strokeWidth="2.5"
-              strokeDasharray="10 12"
-              className="animate-flow-slow"
-              transform="rotate(24 130 140)"
+              strokeWidth="3.5"
+              strokeDasharray="12 10"
+              className="animate-flow-fast"
+              transform="rotate(24 140 140)"
             />
           </>
         )}
-        <path
-          d="M130 22 C178 30 218 46 218 78 C218 158 186 218 130 258 C74 218 42 158 42 78 C42 46 82 30 130 22 Z"
-          fill="url(#shield2dBody)"
-          stroke={isCrack ? '#EDB104' : '#56C2FF'}
-          strokeWidth="6"
-        />
-        <path
-          d="M130 42 C168 49 198 62 198 86 C198 148 173 196 130 228 C87 196 62 148 62 86 C62 62 92 49 130 42 Z"
-          fill="none"
-          stroke={primaryColor}
-          strokeOpacity="0.6"
-          strokeWidth="2"
-        />
-        {isCrack ? (
+
+        {/* Separated/rejoining shield body */}
+        <g transform={isCrack ? 'translate(-4, -3)' : ''}>
           <path
-            d="M132 45 L118 102 L144 134 L120 184 L132 232 M118 102 L82 118 M144 134 L178 124"
-            fill="none"
-            stroke="#EDB104"
-            strokeWidth="5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+            d="M140 24 C188 32 224 48 224 80 C224 158 192 214 140 252 C88 214 56 158 56 80 C56 48 92 32 140 24 Z"
+            fill="url(#shield2dBody)"
+            stroke={isCrack ? '#EDB104' : isRecover ? '#34D399' : '#56C2FF'}
+            strokeWidth="6"
           />
+        </g>
+
+        {isRecover && (
+          <>
+            <line x1="140" y1="36" x2="140" y2="240" stroke="#6EE7B7" strokeWidth="3" strokeDasharray="8 6" className="animate-flow-fast" />
+            <line x1="68" y1="138" x2="212" y2="138" stroke="#6EE7B7" strokeWidth="3" strokeDasharray="8 6" className="animate-flow-fast" />
+          </>
+        )}
+
+        {isCrack ? (
+          <g className="animate-soft-glow">
+            <path
+              d="M142 36 L124 96 L154 134 L122 184 L138 242 M124 96 L78 118 M154 134 L202 118 M136 160 L96 178"
+              fill="none"
+              stroke="#FFE066"
+              strokeWidth="7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M142 36 L124 96 L154 134 L122 184 L138 242 M124 96 L78 118 M154 134 L202 118"
+              fill="none"
+              stroke="#EDB104"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
         ) : (
           <path
-            d="M102 138 L122 158 L162 114"
+            d="M110 138 L132 160 L174 114"
             fill="none"
             stroke={isRecover ? '#6EE7B7' : '#FFFFFF'}
-            strokeWidth="10"
+            strokeWidth="11"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -182,16 +195,15 @@ const Shield2DFallback: React.FC<{ visualState: ShieldVisualState }> = ({ visual
 };
 
 export const IntiJaminan3D: React.FC<IntiJaminan3DProps> = ({
-  status,
+  visualState,
   lite2D,
   onToggleLite2D,
   onTap,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const statusRef = useRef<ShieldVisualState>(mapStatus(status));
+  const statusRef = useRef<ShieldVisualState>(visualState);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
 
-  const visualState = mapStatus(status);
   statusRef.current = visualState;
 
   const prefersReducedMotion =
@@ -231,7 +243,7 @@ export const IntiJaminan3D: React.FC<IntiJaminan3DProps> = ({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-    camera.position.set(0, 0.15, 5.2);
+    camera.position.set(0, 0.08, 6.2); // wider framing so entire shield & rings fit cleanly
 
     const renderer = new THREE.WebGLRenderer({
       antialias: !isSoftwareGl,
@@ -251,10 +263,9 @@ export const IntiJaminan3D: React.FC<IntiJaminan3DProps> = ({
     scene.environment = envTex;
     pmrem.dispose();
 
-    // 3-point warm/cool studio lighting
-    const hemi = new THREE.HemisphereLight(0x7cc8ff, 0x041438, 1.3);
+    const hemi = new THREE.HemisphereLight(0x7cc8ff, 0x041438, 1.35);
     scene.add(hemi);
-    const key = new THREE.DirectionalLight(0xfff1cc, 2.2);
+    const key = new THREE.DirectionalLight(0xfff1cc, 2.3);
     key.position.set(3.5, 4.5, 5);
     scene.add(key);
     const rim = new THREE.DirectionalLight(0x38bdf8, 2.4);
@@ -265,8 +276,7 @@ export const IntiJaminan3D: React.FC<IntiJaminan3DProps> = ({
     scene.add(rootGroup);
 
     // 1. Primary Shield Backing
-    const outerShape = createShieldShape(1.06);
-    const backingGeo = new THREE.ExtrudeGeometry(outerShape, {
+    const backingGeo = new THREE.ExtrudeGeometry(createShieldShape(1.06), {
       depth: 0.18,
       bevelEnabled: true,
       bevelThickness: 0.05,
@@ -280,13 +290,13 @@ export const IntiJaminan3D: React.FC<IntiJaminan3DProps> = ({
       roughness: 0.25,
       clearcoat: 0.8,
       emissive: 0x063978,
-      emissiveIntensity: 0.45,
+      emissiveIntensity: 0.5,
     });
     const backingMesh = new THREE.Mesh(backingGeo, backingMat);
     backingMesh.position.z = -0.14;
     rootGroup.add(backingMesh);
 
-    // 2. Brushed Gold Outer Rim Accent
+    // 2. Gold Outer Rim
     const rimGeo = new THREE.ExtrudeGeometry(createShieldShape(1.13), {
       depth: 0.08,
       bevelEnabled: true,
@@ -300,19 +310,19 @@ export const IntiJaminan3D: React.FC<IntiJaminan3DProps> = ({
       metalness: 0.92,
       roughness: 0.2,
       emissive: 0x705000,
-      emissiveIntensity: 0.25,
+      emissiveIntensity: 0.28,
     });
     const rimMesh = new THREE.Mesh(rimGeo, rimMat);
     rimMesh.position.z = -0.22;
     rootGroup.add(rimMesh);
 
-    // 3. Four Segmented Front Plates (separate on nonaktif, rejoin on pulih)
+    // 3. Four Segmented Front Plates
     const plates: { mesh: THREE.Mesh; offset: THREE.Vector3; rotZ: number }[] = [];
     const quadDefs: { id: 'tl' | 'tr' | 'bl' | 'br'; ox: number; oy: number; rz: number }[] = [
-      { id: 'tl', ox: -0.2, oy: 0.16, rz: 0.07 },
-      { id: 'tr', ox: 0.2, oy: 0.16, rz: -0.07 },
-      { id: 'bl', ox: -0.16, oy: -0.18, rz: -0.06 },
-      { id: 'br', ox: 0.16, oy: -0.18, rz: 0.06 },
+      { id: 'tl', ox: -0.26, oy: 0.2, rz: 0.1 },
+      { id: 'tr', ox: 0.26, oy: 0.2, rz: -0.1 },
+      { id: 'bl', ox: -0.22, oy: -0.22, rz: -0.09 },
+      { id: 'br', ox: 0.22, oy: -0.22, rz: 0.09 },
     ];
     const plateMat = new THREE.MeshPhysicalMaterial({
       color: 0x0a5ea8,
@@ -320,7 +330,7 @@ export const IntiJaminan3D: React.FC<IntiJaminan3DProps> = ({
       roughness: 0.22,
       clearcoat: 1.0,
       emissive: 0x1e88e5,
-      emissiveIntensity: 0.4,
+      emissiveIntensity: 0.48,
     });
     quadDefs.forEach((qd) => {
       const geo = new THREE.ExtrudeGeometry(createQuadrantShape(qd.id), {
@@ -333,10 +343,44 @@ export const IntiJaminan3D: React.FC<IntiJaminan3DProps> = ({
       const mesh = new THREE.Mesh(geo, plateMat);
       mesh.position.z = 0.02;
       rootGroup.add(mesh);
-      plates.push({ mesh, offset: new THREE.Vector3(qd.ox, qd.oy, 0.16), rotZ: qd.rz });
+      plates.push({ mesh, offset: new THREE.Vector3(qd.ox, qd.oy, 0.22), rotZ: qd.rz });
     });
 
-    // 4. Inner Glowing Core Crystal
+    // 4. Visible Animated Gold Crack Bolts (ONLY visible in 'nonaktif')
+    const crackGroup = new THREE.Group();
+    const crackMat = new THREE.MeshStandardMaterial({
+      color: 0xffe066,
+      emissive: 0xedb104,
+      emissiveIntensity: 2.6,
+      roughness: 0.15,
+    });
+    const crackPaths = [
+      [
+        new THREE.Vector3(0.02, 1.02, 0.26),
+        new THREE.Vector3(-0.18, 0.34, 0.3),
+        new THREE.Vector3(0.18, -0.08, 0.3),
+        new THREE.Vector3(-0.16, -0.62, 0.28),
+        new THREE.Vector3(0.0, -1.08, 0.26),
+      ],
+      [
+        new THREE.Vector3(-0.18, 0.34, 0.3),
+        new THREE.Vector3(-0.74, 0.16, 0.26),
+      ],
+      [
+        new THREE.Vector3(0.18, -0.08, 0.3),
+        new THREE.Vector3(0.76, 0.12, 0.26),
+      ],
+    ];
+    const crackGeos: THREE.BufferGeometry[] = [];
+    crackPaths.forEach((pts) => {
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const geo = new THREE.TubeGeometry(curve, 16, 0.048, 8, false);
+      crackGeos.push(geo);
+      crackGroup.add(new THREE.Mesh(geo, crackMat));
+    });
+    rootGroup.add(crackGroup);
+
+    // 5. Inner Glowing Core Crystal
     const coreGeo = new THREE.OctahedronGeometry(0.32, 0);
     const coreMat = new THREE.MeshStandardMaterial({
       color: 0x56c2ff,
@@ -346,42 +390,41 @@ export const IntiJaminan3D: React.FC<IntiJaminan3DProps> = ({
       metalness: 0.2,
     });
     const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-    coreMesh.position.z = 0.24;
+    coreMesh.position.z = 0.26;
     rootGroup.add(coreMesh);
 
-    // 5. Orbiting Gyro Rings (prominent in 'diproses')
-    const ringGeo1 = new THREE.TorusGeometry(1.72, 0.035, 16, 64);
+    // 6. Prominent Orbiting Gyro Rings (ONLY prominent in 'diproses')
+    const ringGeo1 = new THREE.TorusGeometry(1.76, 0.048, 16, 64);
     const ringMat1 = new THREE.MeshStandardMaterial({
       color: 0x56c2ff,
       emissive: 0x38bdf8,
-      emissiveIntensity: 1.2,
+      emissiveIntensity: 1.6,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0,
     });
     const ring1 = new THREE.Mesh(ringGeo1, ringMat1);
-    ring1.rotation.x = Math.PI * 0.38;
+    ring1.rotation.x = Math.PI * 0.36;
     rootGroup.add(ring1);
 
-    const ringGeo2 = new THREE.TorusGeometry(1.94, 0.028, 16, 64);
+    const ringGeo2 = new THREE.TorusGeometry(2.02, 0.04, 16, 64);
     const ringMat2 = new THREE.MeshStandardMaterial({
       color: 0xedb104,
       emissive: 0xedb104,
-      emissiveIntensity: 1.1,
+      emissiveIntensity: 1.4,
       transparent: true,
-      opacity: 0.75,
+      opacity: 0,
     });
     const ring2 = new THREE.Mesh(ringGeo2, ringMat2);
-    ring2.rotation.x = -Math.PI * 0.32;
-    ring2.rotation.y = Math.PI * 0.22;
+    ring2.rotation.x = -Math.PI * 0.3;
+    ring2.rotation.y = Math.PI * 0.24;
     rootGroup.add(ring2);
 
-    // Pointer interactive tilt
     let pointerX = 0;
     let pointerY = 0;
     const onPointerMove = (e: PointerEvent) => {
       const rect = container.getBoundingClientRect();
-      pointerX = ((e.clientX - rect.left) / rect.width - 0.5) * 0.65;
-      pointerY = ((e.clientY - rect.top) / rect.height - 0.5) * 0.45;
+      pointerX = ((e.clientX - rect.left) / rect.width - 0.5) * 0.55;
+      pointerY = ((e.clientY - rect.top) / rect.height - 0.5) * 0.35;
     };
     const onPointerLeave = () => {
       pointerX = 0;
@@ -400,10 +443,9 @@ export const IntiJaminan3D: React.FC<IntiJaminan3DProps> = ({
     };
     window.addEventListener('resize', onResize);
 
-    // Reusable colors & state vars (zero GC in loop)
     const cBlue = new THREE.Color(0x0a5ea8);
-    const cBlueEmissive = new THREE.Color(0x1f8fff);
-    const cGoldCrack = new THREE.Color(0x805600);
+    const cBlueEmissive = new THREE.Color(0x2ca2ff);
+    const cGoldCrack = new THREE.Color(0x6e4700);
     const cGoldEmissive = new THREE.Color(0xedb104);
     const cRecover = new THREE.Color(0x0b7f61);
     const cRecoverEmissive = new THREE.Color(0x34d399);
@@ -412,7 +454,7 @@ export const IntiJaminan3D: React.FC<IntiJaminan3DProps> = ({
     let disposed = false;
     let lastTime = performance.now();
     let elapsed = 0;
-    let spread = 0;
+    let spread = statusRef.current === 'nonaktif' ? 1 : statusRef.current === 'pulih' ? 0.8 : 0;
 
     function afterDraw(cb: () => void) {
       const gl = renderer.getContext() as WebGL2RenderingContext;
@@ -439,32 +481,41 @@ export const IntiJaminan3D: React.FC<IntiJaminan3DProps> = ({
       elapsed += dt;
 
       const st = statusRef.current;
-      const targetSpread = st === 'nonaktif' ? 1 : 0;
-      spread = THREE.MathUtils.damp(spread, targetSpread, 5, dt);
 
-      const pulse = st === 'nonaktif' ? 0.5 + 0.5 * Math.sin(elapsed * 2.2) : 0.5 + 0.5 * Math.sin(elapsed * 1.4);
+      // Distinct target spread: Nonaktif stays cracked apart, Pulih smoothly rejoins & pulses gently
+      const targetSpread =
+        st === 'nonaktif'
+          ? 0.95 + 0.08 * Math.sin(elapsed * 3.0)
+          : st === 'pulih'
+            ? 0.08 + 0.08 * Math.abs(Math.sin(elapsed * 1.4))
+            : 0;
+      spread = THREE.MathUtils.damp(spread, targetSpread, 4.2, dt);
 
+      const pulse = 0.5 + 0.5 * Math.sin(elapsed * (st === 'nonaktif' ? 3.5 : 1.5));
+
+      crackGroup.visible = st === 'nonaktif';
       if (st === 'nonaktif') {
+        crackMat.emissiveIntensity = 1.6 + pulse * 2.4;
         plateMat.color.lerp(cGoldCrack, dt * 4);
         plateMat.emissive.lerp(cGoldEmissive, dt * 4);
-        plateMat.emissiveIntensity = 0.25 + pulse * 0.5;
+        plateMat.emissiveIntensity = 0.25 + pulse * 0.45;
         coreMat.color.lerp(cGoldEmissive, dt * 4);
         coreMat.emissive.lerp(cGoldEmissive, dt * 4);
-        coreMat.emissiveIntensity = 1.2 + pulse * 1.1;
+        coreMat.emissiveIntensity = 1.5 + pulse * 1.2;
       } else if (st === 'pulih') {
         plateMat.color.lerp(cRecover, dt * 4);
         plateMat.emissive.lerp(cRecoverEmissive, dt * 4);
-        plateMat.emissiveIntensity = 0.55 + pulse * 0.25;
+        plateMat.emissiveIntensity = 0.6 + pulse * 0.35;
         coreMat.color.lerp(cRecoverEmissive, dt * 4);
         coreMat.emissive.lerp(cRecoverEmissive, dt * 4);
-        coreMat.emissiveIntensity = 1.4 + pulse * 0.4;
+        coreMat.emissiveIntensity = 1.5 + pulse * 0.5;
       } else {
         plateMat.color.lerp(cBlue, dt * 4);
         plateMat.emissive.lerp(cBlueEmissive, dt * 4);
-        plateMat.emissiveIntensity = 0.42 + pulse * 0.2;
+        plateMat.emissiveIntensity = st === 'aktif' ? 0.52 : 0.48 + pulse * 0.25;
         coreMat.color.lerp(cBlueEmissive, dt * 4);
         coreMat.emissive.lerp(cBlueEmissive, dt * 4);
-        coreMat.emissiveIntensity = 1.4 + pulse * 0.4;
+        coreMat.emissiveIntensity = st === 'aktif' ? 1.35 : 1.5 + pulse * 0.5;
       }
 
       plates.forEach((pl) => {
@@ -474,29 +525,31 @@ export const IntiJaminan3D: React.FC<IntiJaminan3DProps> = ({
         pl.mesh.rotation.z = pl.rotZ * spread;
       });
 
-      const ringTargetOpacity = st === 'diproses' ? 0.95 : 0.28;
-      ringMat1.opacity = THREE.MathUtils.damp(ringMat1.opacity, ringTargetOpacity, 4, dt);
-      ringMat2.opacity = THREE.MathUtils.damp(ringMat2.opacity, ringTargetOpacity * 0.9, 4, dt);
-      const ringSpeed = st === 'diproses' ? 1.55 : 0.35;
-      ring1.rotation.z += dt * ringSpeed;
-      ring2.rotation.z -= dt * ringSpeed * 0.78;
+      // Rings ONLY brightly visible in 'diproses'
+      const ringTargetOpacity = st === 'diproses' ? 0.98 : 0.0;
+      ringMat1.opacity = THREE.MathUtils.damp(ringMat1.opacity, ringTargetOpacity, 5, dt);
+      ringMat2.opacity = THREE.MathUtils.damp(ringMat2.opacity, ringTargetOpacity * 0.92, 5, dt);
+      ring1.visible = ringMat1.opacity > 0.02;
+      ring2.visible = ringMat2.opacity > 0.02;
+      ring1.rotation.z += dt * 1.9;
+      ring2.rotation.z -= dt * 1.45;
 
-      coreMesh.rotation.y += dt * (st === 'diproses' ? 1.8 : 0.7);
-      coreMesh.rotation.x += dt * 0.4;
+      coreMesh.rotation.y += dt * (st === 'diproses' ? 2.0 : st === 'aktif' ? 0.45 : 0.9);
+      coreMesh.rotation.x += dt * 0.35;
 
       rootGroup.rotation.y = THREE.MathUtils.damp(
         rootGroup.rotation.y,
-        pointerX + Math.sin(elapsed * 0.65) * 0.14,
+        pointerX + Math.sin(elapsed * 0.55) * (st === 'aktif' ? 0.08 : 0.14),
         4,
         dt
       );
       rootGroup.rotation.x = THREE.MathUtils.damp(
         rootGroup.rotation.x,
-        pointerY + Math.cos(elapsed * 0.5) * 0.06,
+        pointerY + Math.cos(elapsed * 0.45) * 0.05,
         4,
         dt
       );
-      rootGroup.position.y = Math.sin(elapsed * 1.15) * 0.08;
+      rootGroup.position.y = Math.sin(elapsed * 1.1) * 0.07;
 
       renderer.render(scene, camera);
 
@@ -519,6 +572,8 @@ export const IntiJaminan3D: React.FC<IntiJaminan3DProps> = ({
       rimMat.dispose();
       plateMat.dispose();
       plates.forEach((p) => p.mesh.geometry.dispose());
+      crackGeos.forEach((g) => g.dispose());
+      crackMat.dispose();
       coreGeo.dispose();
       coreMat.dispose();
       ringGeo1.dispose();
@@ -534,12 +589,12 @@ export const IntiJaminan3D: React.FC<IntiJaminan3DProps> = ({
   const BadgeIcon = info.Icon;
 
   return (
-    <div className="relative flex flex-col items-center gap-3 w-full">
+    <div data-demo-id="inti-jaminan-shield" className="relative flex flex-col items-center gap-3 w-full">
       <button
         type="button"
         onClick={onTap}
         aria-label={`Inti Jaminan: ${info.title}. Ketuk untuk melihat rincian status.`}
-        className="relative w-full h-72 sm:h-80 rounded-2xl border border-sky-glow/30 bg-[#041438]/75 overflow-hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold group"
+        className="relative w-full h-80 sm:h-96 rounded-2xl border border-sky-glow/30 bg-[#041438]/80 overflow-hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold group"
       >
         {use2D ? (
           <Shield2DFallback visualState={visualState} />
@@ -549,7 +604,7 @@ export const IntiJaminan3D: React.FC<IntiJaminan3DProps> = ({
 
         <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
           <span
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[16px] font-semibold ${info.badgeClass}`}
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[16px] font-semibold max-w-full ${info.badgeClass}`}
           >
             <BadgeIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{info.title}</span>
@@ -557,14 +612,14 @@ export const IntiJaminan3D: React.FC<IntiJaminan3DProps> = ({
         </div>
 
         <div className="absolute bottom-3 left-3 right-3 flex items-center justify-center pointer-events-none">
-          <span className="px-4 py-1.5 rounded-full bg-black/55 text-white text-[16px] font-medium border border-white/15 group-hover:border-gold/70 transition-colors">
+          <span className="px-4 py-1.5 rounded-full bg-black/60 text-white text-[16px] font-medium border border-white/15 group-hover:border-gold/70 transition-colors">
             Ketuk perisai untuk rincian status
           </span>
         </div>
       </button>
 
       <div className="flex flex-wrap items-center justify-between gap-2 w-full px-1">
-        <p className="text-slate-100 text-[16px]">{info.subtitle}</p>
+        <p className="text-slate-100 text-[16px] flex-1 min-w-[200px]">{info.subtitle}</p>
         <button
           type="button"
           onClick={onToggleLite2D}

@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   ArrowRight,
@@ -20,7 +21,9 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
   onNavigate,
 }) => {
   const {
+    role,
     notifications,
+    visiblePatients,
     notificationsOpen,
     setNotificationsOpen,
     markNotificationRead,
@@ -38,19 +41,25 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [notificationsOpen, setNotificationsOpen]);
 
-  if (!notificationsOpen) return null;
+  if (!notificationsOpen || typeof document === 'undefined') return null;
 
-  return (
+  const allowedIds = new Set(visiblePatients.map((p) => p.id));
+  const scopedNotifs =
+    role === 'koordinator'
+      ? notifications
+      : notifications.filter((n) => !n.patientId || allowedIds.has(n.patientId));
+
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="notif-title"
-      className="fixed inset-0 z-50 bg-black/65 flex justify-end"
+      className="fixed inset-0 z-[100] bg-black/70 flex justify-end"
       onClick={(e) => {
         if (e.target === e.currentTarget) setNotificationsOpen(false);
       }}
     >
-      <div className="w-full max-w-md bg-surface dark:bg-[#06183b] text-on-surface dark:text-white h-full overflow-y-auto border-l border-outline-variant dark:border-sky-glow/25 p-6 flex flex-col gap-4 shadow-2xl animate-page-enter">
+      <div className="w-full max-w-md bg-surface dark:bg-[#06183b] text-on-surface dark:text-white h-full max-h-screen overflow-y-auto border-l border-outline-variant dark:border-sky-glow/25 p-6 flex flex-col gap-4 shadow-2xl animate-page-enter">
         <div className="flex items-center justify-between gap-3 border-b border-outline-variant dark:border-sky-glow/20 pb-4">
           <div className="flex items-center gap-2">
             <Bell className="w-6 h-6 text-primary dark:text-gold" aria-hidden="true" />
@@ -77,74 +86,84 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
           <span>Tandai Semua Sudah Dibaca</span>
         </button>
 
-        <ul className="flex flex-col gap-3">
-          {notifications.map((n) => {
-            const Icon =
-              n.severity === 'danger' || n.severity === 'warning'
-                ? AlertTriangle
-                : n.severity === 'success'
-                  ? CheckCircle2
-                  : Info;
-            const iconColor =
-              n.severity === 'danger'
-                ? 'text-error dark:text-red-400'
-                : n.severity === 'warning'
-                  ? 'text-warning dark:text-gold'
+        {scopedNotifs.length === 0 ? (
+          <p className="cmd-subsurface p-4 text-surface-muted dark:text-slate-200">
+            Belum ada pemberitahuan untuk peran Anda saat ini.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {scopedNotifs.map((n) => {
+              const Icon =
+                n.severity === 'danger' || n.severity === 'warning'
+                  ? AlertTriangle
                   : n.severity === 'success'
-                    ? 'text-success dark:text-emerald-400'
-                    : 'text-primary dark:text-sky-glow';
+                    ? CheckCircle2
+                    : Info;
+              const iconColor =
+                n.severity === 'danger'
+                  ? 'text-error dark:text-red-400'
+                  : n.severity === 'warning'
+                    ? 'text-warning dark:text-gold'
+                    : n.severity === 'success'
+                      ? 'text-success dark:text-emerald-400'
+                      : 'text-primary dark:text-sky-glow';
 
-            return (
-              <li
-                key={n.id}
-                className={`rounded-lg p-4 border transition-colors ${
-                  n.read
-                    ? 'cmd-subsurface opacity-85'
-                    : 'cmd-card-warm'
-                }`}
-              >
-                <div className="flex items-start gap-3">
-                  <Icon className={`w-5 h-5 shrink-0 mt-1 ${iconColor}`} aria-hidden="true" />
-                  <div className="flex flex-col gap-1 flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="font-semibold text-on-surface dark:text-white">
-                        {n.title}
-                      </span>
-                      {!n.read && (
-                        <span className="text-[16px] font-semibold text-secondary-dark dark:text-gold shrink-0">
-                          Baru
+              const safeTarget: PageRoute =
+                role === 'pasien' && n.targetRoute === 'ruang-pendamping'
+                  ? 'jamin-urus'
+                  : n.targetRoute;
+
+              return (
+                <li
+                  key={n.id}
+                  className={`rounded-lg p-4 border transition-colors ${
+                    n.read ? 'cmd-subsurface opacity-85' : 'cmd-card-warm'
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <Icon className={`w-5 h-5 shrink-0 mt-1 ${iconColor}`} aria-hidden="true" />
+                    <div className="flex flex-col gap-1 flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-semibold text-on-surface dark:text-white">
+                          {n.title}
                         </span>
-                      )}
-                    </div>
-                    <p className="text-surface-muted dark:text-slate-200 leading-snug">
-                      {n.message}
-                    </p>
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                      <span className="text-surface-muted dark:text-slate-300 tabular-nums">
-                        {formatDateId(n.date)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          markNotificationRead(n.id);
-                          if (n.patientId) selectActivePatient(n.patientId);
-                          if (n.ticketId) selectActiveTicket(n.ticketId);
-                          setNotificationsOpen(false);
-                          onNavigate(n.targetRoute);
-                        }}
-                        className="min-h-[48px] px-3 rounded-md text-primary dark:text-gold font-semibold inline-flex items-center gap-1 cursor-pointer hover:underline"
-                      >
-                        <span>Buka Kasus</span>
-                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                      </button>
+                        {!n.read && (
+                          <span className="text-[16px] font-semibold text-secondary-dark dark:text-gold shrink-0">
+                            Baru
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-surface-muted dark:text-slate-200 leading-snug">
+                        {n.message}
+                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                        <span className="text-surface-muted dark:text-slate-300 tabular-nums">
+                          {formatDateId(n.date)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            markNotificationRead(n.id);
+                            if (n.patientId && role !== 'pasien') selectActivePatient(n.patientId);
+                            if (n.ticketId) selectActiveTicket(n.ticketId);
+                            setNotificationsOpen(false);
+                            onNavigate(safeTarget);
+                          }}
+                          className="min-h-[48px] px-3 rounded-md text-primary dark:text-gold font-semibold inline-flex items-center gap-1 cursor-pointer hover:underline"
+                        >
+                          <span>Buka Kasus</span>
+                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

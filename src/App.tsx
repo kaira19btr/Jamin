@@ -9,7 +9,7 @@ import { Layout } from './components/Layout';
 import { DetailDrawer } from './components/DetailDrawer';
 import { NotificationCenter } from './components/NotificationCenter';
 import { EmergencySheet } from './components/EmergencySheet';
-import { MesinWaktuBar } from './components/MesinWaktuBar';
+import { DemoSettingsModal } from './components/DemoSettingsModal';
 import { PresentationOverlay } from './components/PresentationOverlay';
 import { BerandaPage } from './pages/BerandaPage';
 import { JaminCekPage } from './pages/JaminCekPage';
@@ -20,6 +20,7 @@ import { RuangPendampingPage } from './pages/RuangPendampingPage';
 import { BantuanPage } from './pages/BantuanPage';
 import { PageRoute } from './types';
 import { formatDateId } from './utils/dateUtils';
+import { getInsuranceStatusLabel, getTicketStatusLabel } from './utils/caseRules';
 
 const ROUTE_TITLES: Record<PageRoute, string> = {
   beranda: 'Beranda — JAMIN',
@@ -47,7 +48,7 @@ function readRouteFromHash(): PageRoute {
 }
 
 const JaminShell: React.FC = () => {
-  const { activePatient, activeTicket, currentDate, navigateFnRef } = useJamin();
+  const { role, activePatient, activeTicket, currentDate, navigateFnRef } = useJamin();
   const [currentRoute, setCurrentRoute] = useState<PageRoute>(() =>
     readRouteFromHash()
   );
@@ -60,33 +61,57 @@ const JaminShell: React.FC = () => {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
+  // Scroll to top on every page change
   useEffect(() => {
     document.title = ROUTE_TITLES[currentRoute];
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [currentRoute]);
 
+  // Role privacy guard: Pasien cannot view Ruang Pendamping or Peta Hambatan
+  useEffect(() => {
+    if (
+      role === 'pasien' &&
+      (currentRoute === 'ruang-pendamping' || currentRoute === 'peta-hambatan')
+    ) {
+      setCurrentRoute('beranda');
+      window.location.hash = '';
+    }
+  }, [role, currentRoute]);
+
   const navigate = (route: PageRoute) => {
+    if (
+      role === 'pasien' &&
+      (route === 'ruang-pendamping' || route === 'peta-hambatan')
+    ) {
+      setCurrentRoute('beranda');
+      window.location.hash = '';
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      return;
+    }
     setCurrentRoute(route);
     window.location.hash = route === 'beranda' ? '' : `#${route}`;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   navigateFnRef.current = navigate;
 
   const speechText = useMemo(() => {
     const dateText = formatDateId(currentDate);
+    const insStatus = getInsuranceStatusLabel(activePatient.status);
+    const tktStatus = getTicketStatusLabel(activeTicket?.status);
     switch (currentRoute) {
       case 'beranda':
-        return `Halaman Beranda JAMIN, tanggal simulasi ${dateText}. Pasien aktif saat ini ${activePatient.nickname} dengan status ${activePatient.status.replace('_', ' ')}. Ketuk perisai Inti Jaminan untuk melihat rincian lengkap. Jangan menunda terapi.`;
+        return `Halaman Beranda JAMIN, tanggal simulasi ${dateText}. Status Jaminan ${insStatus}. Status Tiket ${tktStatus}. Ketuk perisai Inti Jaminan untuk melihat rincian lengkap. Jangan menunda terapi.`;
       case 'jamin-cek':
-        return `Halaman JAMIN CEK. Pilih pasien ${activePatient.nickname}, atur Alarm Berobat, periksa status secara mandiri lewat kanal resmi, lalu tekan salah satu tombol hasil pemeriksaan.`;
+        return `Halaman JAMIN CEK. Atur Alarm Berobat, periksa status secara mandiri lewat kanal resmi, lalu tekan salah satu tombol hasil pemeriksaan.`;
       case 'jamin-urus':
-        return `Halaman JAMIN URUS untuk tiket ${activeTicket?.id ?? 'pendampingan'} pasien ${activePatient.nickname}. Lihat peta jalur bercahaya A sampai D, daftar periksa berkas tanpa unggah, dan simulasi keputusan. Jangan menunda terapi.`;
+        return `Halaman JAMIN URUS untuk tiket ${activeTicket?.id ?? 'pendampingan'}. Status Jaminan ${insStatus}, Status Tiket ${tktStatus}. Lihat peta jalur bercahaya A sampai D. Jangan menunda terapi.`;
       case 'jamin-jaga':
-        return `Halaman JAMIN JAGA untuk ${activePatient.nickname}. Lengkapi keempat segmen perisai perbaikan data hingga seluruhnya dikonfirmasi pendamping.`;
+        return `Halaman JAMIN JAGA. Lengkapi keempat segmen perisai perbaikan data hingga seluruhnya dikonfirmasi pendamping.`;
       case 'peta-hambatan':
-        return `Halaman Peta Hambatan yang dihitung langsung dari 24 pasien ilustrasi per ${dateText}. Jumlah di bawah 5 disamarkan menjadi kurang dari 5. Ketuk grafik untuk menyaring seluruh halaman.`;
+        return `Halaman Peta Hambatan yang dihitung langsung dari 24 kasus anonim per ${dateText}. Jumlah di bawah 5 disamarkan menjadi kurang dari 5. Pasien aktif dengan data lengkap dikecualikan dari hambatan.`;
       case 'ruang-pendamping':
-        return `Halaman Ruang Pendamping. Gunakan pencarian, filter, dan pengurutan untuk menangani tiket masuk dari JAMIN CEK serta mencatat simulasi keputusan.`;
+        return `Halaman Ruang Pendamping. Gunakan pencarian, filter, dan pengurutan untuk menangani tiket masuk serta menyiapkan berkas sebelum keputusan Koordinator.`;
       case 'bantuan':
         return `Halaman Bantuan dan Keamanan. JAMIN tidak pernah meminta NIK, diagnosis, PIN, OTP, foto dokumen, atau uang. Dalam keadaan darurat, segera ke IGD atau hubungi 119.`;
     }
@@ -125,7 +150,7 @@ const JaminShell: React.FC = () => {
       <DetailDrawer />
       <NotificationCenter onNavigate={navigate} />
       <EmergencySheet onNavigate={navigate} />
-      <MesinWaktuBar />
+      <DemoSettingsModal />
       <PresentationOverlay onNavigate={navigate} />
     </>
   );

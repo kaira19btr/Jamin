@@ -4,6 +4,7 @@ import {
   BarChart3,
   Download,
   Filter,
+  Lock,
   Search,
   ShieldCheck,
   TrendingUp,
@@ -19,12 +20,26 @@ import {
   BOTTLENECK_LABELS,
   computeAnalytics,
   downloadAnalyticsCsv,
+  getEffectiveStage,
   maskSmallCount,
 } from '../utils/analytics';
 import { AnimatedCaseFlow } from '../components/AnimatedCaseFlow';
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { diffDays, formatDateId, inactiveMonthsFrom } from '../utils/dateUtils';
+import {
+  RISK_GROUP_INFO,
+  getInsuranceStatusLabel,
+  getTicketStatusLabel,
+  getUrgencyLabel,
+} from '../utils/caseRules';
+import {
+  diffDays,
+  formatDateId,
+  formatDaysShortLabelId,
+  formatDecimalId,
+  formatInactiveDurationId,
+  inactiveMonthsOrNull,
+} from '../utils/dateUtils';
 
 interface PetaHambatanPageProps {
   onNavigate: (route: PageRoute) => void;
@@ -37,7 +52,7 @@ const DISTRICTS: (DistrictKey | 'semua')[] = [
   'Kecamatan 3',
 ];
 
-type SortKey = 'name' | 'visit' | 'inactive' | 'risk';
+type SortKey = 'code' | 'visit' | 'inactive' | 'risk';
 
 const RISK_ORDER: Record<PatientRecord['group'], number> = {
   merah: 0,
@@ -48,13 +63,7 @@ const RISK_ORDER: Record<PatientRecord['group'], number> = {
 export const PetaHambatanPage: React.FC<PetaHambatanPageProps> = ({
   onNavigate,
 }) => {
-  const {
-    patients,
-    tickets,
-    currentDate,
-    selectActivePatient,
-    openDetail,
-  } = useJamin();
+  const { patients, tickets, currentDate, role, openDetail } = useJamin();
 
   const [district, setDistrict] = useState<DistrictKey | 'semua'>('semua');
   const [stageFilter, setStageFilter] = useState<BottleneckStageKey | 'semua'>('semua');
@@ -71,49 +80,99 @@ export const PetaHambatanPage: React.FC<PetaHambatanPageProps> = ({
     setStageFilter((prev) => (prev === stage ? 'semua' : stage));
   };
 
-  const filteredPatients = useMemo(() => {
+  // Anonymous case rows ONLY — zero nicknames exposed on Peta Hambatan
+  const filteredCases = useMemo(() => {
     const q = search.trim().toLowerCase();
     return patients
       .filter((p) => {
+        const effStage = getEffectiveStage(p);
         if (district !== 'semua' && p.district !== district) return false;
-        if (stageFilter !== 'semua' && p.bottleneckStage !== stageFilter) return false;
+        if (stageFilter !== 'semua' && effStage !== stageFilter) return false;
         if (
           q &&
-          !p.nickname.toLowerCase().includes(q) &&
-          !p.companion.toLowerCase().includes(q) &&
-          !p.district.toLowerCase().includes(q)
+          !p.caseCode.toLowerCase().includes(q) &&
+          !p.district.toLowerCase().includes(q) &&
+          !BOTTLENECK_LABELS[effStage].toLowerCase().includes(q) &&
+          !RISK_GROUP_INFO[p.group].label.toLowerCase().includes(q)
         ) {
           return false;
         }
         return true;
       })
       .sort((a, b) => {
-        if (sortKey === 'name') return a.nickname.localeCompare(b.nickname, 'id');
+        if (sortKey === 'code') return a.caseCode.localeCompare(b.caseCode, 'id');
         if (sortKey === 'visit') {
-          return diffDays(currentDate, a.nextVisitDate) - diffDays(currentDate, b.nextVisitDate);
+          return (
+            diffDays(currentDate, a.nextVisitDate) -
+            diffDays(currentDate, b.nextVisitDate)
+          );
         }
         if (sortKey === 'inactive') {
-          return (
-            inactiveMonthsFrom(b.inactiveSince, currentDate) -
-            inactiveMonthsFrom(a.inactiveSince, currentDate)
-          );
+          const ma = inactiveMonthsOrNull(a.inactiveSince, currentDate, a.inactiveUnknown) ?? -1;
+          const mb = inactiveMonthsOrNull(b.inactiveSince, currentDate, b.inactiveUnknown) ?? -1;
+          return mb - ma;
         }
         return RISK_ORDER[a.group] - RISK_ORDER[b.group];
       });
   }, [patients, district, stageFilter, search, sortKey, currentDate]);
 
-  const maxBar = Math.max(1, ...analytics.bars.map((b) => b.rawCount));
+  if (role === 'pasien') {
+    return (
+      <div className="cmd-card p-8 flex flex-col items-center text-center gap-4">
+        <Lock className="w-10 h-10 text-gold" aria-hidden="true" />
+        <h1 className="font-headline text-headline-lg text-primary dark:text-white">
+          Halaman Khusus Pendamping &amp; Koordinator
+        </h1>
+        <p className="text-surface-muted dark:text-slate-200 max-w-xl">
+          Untuk menjaga privasi, akun Pasien hanya menampilkan kasus pribadi Anda
+          tanpa daftar kasus atau peta hambatan wilayah.
+        </p>
+        <button
+          type="button"
+          onClick={() => onNavigate('beranda')}
+          className="min-h-[48px] px-6 py-3 cmd-btn-gold cursor-pointer"
+        >
+          Kembali ke Beranda
+        </button>
+      </div>
+    );
+  }
 
+  const maxBar = Math.max(1, ...analytics.bars.map((b) => b.rawCount));
   const districtLabel = district === 'semua' ? 'Semua Wilayah' : district;
   const stageLabel =
     stageFilter === 'semua' ? 'Semua Tahap' : BOTTLENECK_LABELS[stageFilter];
 
+  const getTicketForPatient = (patientId: string) =>
+    [...tickets]
+      .filter((t) => t.patientId === patientId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+
   const handleDownloadCsv = () => {
+    const anonymousCases = filteredCases.map((pt) => {
+      const effStage = getEffectiveStage(pt);
+      const inactiveText =
+        pt.status === 'aktif' || pt.status === 'pulih'
+          ? 'Tidak berlaku'
+          : formatInactiveDurationId(pt.inactiveSince, currentDate, pt.inactiveUnknown);
+      const daysLeft = diffDays(currentDate, pt.nextVisitDate);
+      return {
+        caseCode: pt.caseCode,
+        district: pt.district,
+        group: RISK_GROUP_INFO[pt.group].label,
+        status: getInsuranceStatusLabel(pt.status),
+        stage: BOTTLENECK_LABELS[effStage],
+        inactiveText,
+        daysToVisitText: `${formatDateId(pt.nextVisitDate)} (${formatDaysShortLabelId(daysLeft)})`,
+      };
+    });
+
     downloadAnalyticsCsv(
       analytics,
       districtLabel,
       stageLabel,
-      formatDateId(currentDate)
+      formatDateId(currentDate),
+      anonymousCases
     );
     setExportOpen(false);
   };
@@ -126,7 +185,8 @@ export const PetaHambatanPage: React.FC<PetaHambatanPageProps> = ({
   const innerW = chartW - padX * 2;
   const innerH = chartH - padY * 2;
   const getPoint = (idx: number, pct: number) => {
-    const x = padX + (idx / Math.max(1, analytics.monthlyTrend.length - 1)) * innerW;
+    const x =
+      padX + (idx / Math.max(1, analytics.monthlyTrend.length - 1)) * innerW;
     const y = padY + (1 - pct / 100) * innerH;
     return `${x},${y}`;
   };
@@ -144,15 +204,16 @@ export const PetaHambatanPage: React.FC<PetaHambatanPageProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <span className="font-semibold text-secondary-dark dark:text-gold">
-              Analitik Langsung · 24 Pasien Ilustrasi
+              Analitik Anonim · 24 Kasus Ilustrasi
             </span>
             <h1 className="font-display text-display-md text-primary dark:text-white">
               Peta Hambatan
             </h1>
             <p className="text-surface-muted dark:text-slate-200 max-w-2xl">
-              Seluruh angka dan grafik dihitung langsung dari data 24 pasien dan
-              tiket. Jumlah antara 1 sampai 4 otomatis disamarkan sebagai{' '}
-              <strong>&lt;5</strong>.
+              Seluruh angka dihitung langsung tanpa menampilkan nama panggilan.
+              Kasus <strong>Aktif &amp; data 4/4</strong> berstatus{' '}
+              <strong>Selesai</strong> dan dikecualikan dari hitungan hambatan.
+              Jumlah 1 sampai 4 selalu disamarkan sebagai <strong>&lt;5</strong>.
             </p>
           </div>
 
@@ -199,22 +260,25 @@ export const PetaHambatanPage: React.FC<PetaHambatanPageProps> = ({
       </section>
 
       {/* Live KPI Grid */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <section
+        data-demo-id="peta-kpi-section"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+      >
         {[
           {
             title: 'Tahu Sebelum Berobat',
             raw: analytics.knownBeforeVisitPct,
             suffix: '%',
             display: `${analytics.knownBeforeVisitPct}%`,
-            sub: `${maskSmallCount(analytics.knownCount)} dari ${maskSmallCount(analytics.totalPatients)} pasien`,
-            meaning: 'Proporsi pasien terfilter yang statusnya sudah diketahui sebelum kontrol.',
+            sub: `${maskSmallCount(analytics.knownCount)} dari ${maskSmallCount(analytics.totalPatients)} kasus`,
+            meaning: 'Proporsi kasus terfilter yang statusnya sudah diketahui sebelum terapi.',
             tone: 'success' as const,
           },
           {
             title: 'Median Menuju Kepastian',
             raw: analytics.medianDaysToResolution,
             suffix: ' hari',
-            display: `${analytics.medianDaysToResolution} hari`,
+            display: `${formatDecimalId(analytics.medianDaysToResolution, 0)} hari`,
             sub: 'Dari tiket dibuat hingga keputusan/hari ini',
             meaning: 'Nilai tengah lama penyelesaian tiket pendampingan yang aktif pada filter ini.',
             tone: 'gold' as const,
@@ -224,8 +288,8 @@ export const PetaHambatanPage: React.FC<PetaHambatanPageProps> = ({
             raw: analytics.dataCompletedPct,
             suffix: '%',
             display: `${analytics.dataCompletedPct}%`,
-            sub: `${maskSmallCount(analytics.dataCompletedCount)} pasien lengkap 4/4`,
-            meaning: 'Persentase pasien yang keempat segmen datanya sudah dikonfirmasi pendamping.',
+            sub: `${maskSmallCount(analytics.dataCompletedCount)} lengkap 4/4 · Dikecualikan: ${maskSmallCount(analytics.activeCompleteCount)}`,
+            meaning: 'Persentase kasus yang keempat segmen datanya sudah dikonfirmasi pendamping. Kasus Aktif + 4/4 diberi tahap Selesai dan dikeluarkan dari hambatan.',
             tone: 'info' as const,
           },
           {
@@ -254,7 +318,7 @@ export const PetaHambatanPage: React.FC<PetaHambatanPageProps> = ({
                 history: [
                   {
                     date: formatDateId(currentDate),
-                    text: `Dihitung dari ${analytics.totalPatients} pasien terfilter.`,
+                    text: `Dihitung dari ${maskSmallCount(analytics.totalPatients)} kasus anonim terfilter.`,
                   },
                 ],
               })
@@ -284,24 +348,28 @@ export const PetaHambatanPage: React.FC<PetaHambatanPageProps> = ({
         onSelectStage={handleToggleStage}
       />
 
-      {/* Interactive Bar Chart + Tugas Bulan Ini */}
+      {/* Interactive Bar Chart + Fokus Tugas Bulan Ini */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <section className="lg:col-span-8 cmd-card p-6 flex flex-col gap-4">
           <div className="flex items-center gap-3">
             <BarChart3 className="w-6 h-6 text-gold" aria-hidden="true" />
             <div>
               <h2 className="font-headline text-headline-md text-primary dark:text-white">
-                Sebaran Hambatan per Tahap
+                Sebaran Hambatan per Tahap (Tanpa Selesai)
               </h2>
               <p className="text-surface-muted dark:text-slate-200">
-                Ketuk batang mana saja untuk menyaring seluruh halaman.
+                Ketuk batang mana saja untuk menyaring seluruh halaman. Kasus Aktif
+                dengan data lengkap 4/4 tidak dihitung sebagai hambatan.
               </p>
             </div>
           </div>
 
           <div className="flex flex-col gap-3">
             {analytics.bars.map((bar) => {
-              const widthPct = Math.max(8, Math.round((bar.rawCount / maxBar) * 100));
+              const widthPct =
+                bar.rawCount === 0
+                  ? 0
+                  : Math.max(8, Math.round((bar.rawCount / maxBar) * 100));
               const active = stageFilter === bar.key;
               const isTop = bar.key === analytics.topStage;
               return (
@@ -345,21 +413,26 @@ export const PetaHambatanPage: React.FC<PetaHambatanPageProps> = ({
               Fokus Tugas Bulan Ini
             </span>
             <h2 className="font-headline text-headline-md text-on-surface-warm dark:text-white">
-              {BOTTLENECK_LABELS[analytics.topStage]}
+              {analytics.topStage
+                ? BOTTLENECK_LABELS[analytics.topStage]
+                : 'Semua hambatan tertangani'}
             </h2>
             <p className="text-on-surface-warm dark:text-amber-100 leading-relaxed">
-              Tahap ini memiliki hambatan terbanyak di {districtLabel}. Koordinasikan
-              bersama pendamping untuk mempercepat verifikasi tanpa meminta data sensitif.
+              {analytics.topStage
+                ? `Tahap ini memiliki hambatan aktif terbanyak di ${districtLabel} (tidak termasuk kasus Aktif 4/4 yang sudah Selesai).`
+                : `Tidak ada kasus yang tertahan pada tahap hambatan aktif di ${districtLabel}.`}
             </p>
           </div>
           <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={() => setStageFilter(analytics.topStage)}
-              className="min-h-[48px] w-full cmd-btn-gold cursor-pointer"
-            >
-              Saring Tahap Terpadat
-            </button>
+            {analytics.topStage && (
+              <button
+                type="button"
+                onClick={() => setStageFilter(analytics.topStage!)}
+                className="min-h-[48px] w-full cmd-btn-gold cursor-pointer"
+              >
+                Saring Tahap Terpadat
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onNavigate('ruang-pendamping')}
@@ -445,7 +518,9 @@ export const PetaHambatanPage: React.FC<PetaHambatanPageProps> = ({
               points={perbaikanPoints}
             />
             {analytics.monthlyTrend.map((m, i) => {
-              const x = padX + (i / Math.max(1, analytics.monthlyTrend.length - 1)) * innerW;
+              const x =
+                padX +
+                (i / Math.max(1, analytics.monthlyTrend.length - 1)) * innerW;
               return (
                 <text
                   key={m.label}
@@ -464,15 +539,17 @@ export const PetaHambatanPage: React.FC<PetaHambatanPageProps> = ({
         </div>
       </section>
 
-      {/* Searchable, Filterable, Sortable Table of 24 Fictional Patients */}
+      {/* Anonymous Case Code Table (Zero Nicknames!) */}
       <section className="cmd-card p-6 flex flex-col gap-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <h2 className="font-headline text-headline-md text-primary dark:text-white">
-              Daftar Pasien Ilustrasi ({filteredPatients.length} dari {patients.length})
+              Daftar Kode Kasus Anonim ({maskSmallCount(filteredCases.length)} dari{' '}
+              {patients.length})
             </h2>
             <p className="text-surface-muted dark:text-slate-200">
-              Hanya nama panggilan — tanpa NIK atau diagnosis. Ketuk baris untuk rincian lengkap.
+              Privasi terlindungi: tidak ada nama panggilan, NIK, atau diagnosis.
+              Ketuk baris untuk rincian anonim.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -483,10 +560,10 @@ export const PetaHambatanPage: React.FC<PetaHambatanPageProps> = ({
               />
               <input
                 type="search"
-                aria-label="Cari pasien atau pendamping"
+                aria-label="Cari kode kasus atau wilayah"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari panggilan / kader..."
+                placeholder="Cari kode (contoh K-001)..."
                 className="min-h-[48px] pl-10 pr-3 rounded-md border border-outline dark:border-sky-glow/30 bg-surface dark:bg-deep-space text-on-surface dark:text-white"
               />
             </div>
@@ -494,106 +571,97 @@ export const PetaHambatanPage: React.FC<PetaHambatanPageProps> = ({
             <div className="relative flex items-center gap-1.5">
               <ArrowUpDown className="w-5 h-5 text-sky-glow shrink-0" aria-hidden="true" />
               <select
-                aria-label="Urutkan pasien"
+                aria-label="Urutkan kasus anonim"
                 value={sortKey}
                 onChange={(e) => setSortKey(e.target.value as SortKey)}
                 className="min-h-[48px] px-3 rounded-md border border-outline dark:border-sky-glow/30 bg-surface dark:bg-deep-space text-on-surface dark:text-white font-medium"
               >
-                <option value="risk">Urut: Risiko</option>
-                <option value="visit">Urut: Kontrol terdekat</option>
+                <option value="risk">Urut: Kelompok risiko</option>
+                <option value="visit">Urut: Terapi terdekat</option>
                 <option value="inactive">Urut: Lama nonaktif</option>
-                <option value="name">Urut: Nama A–Z</option>
+                <option value="code">Urut: Kode kasus</option>
               </select>
             </div>
           </div>
         </div>
 
         <div className="w-full overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left border-collapse">
+          <table className="w-full min-w-[780px] text-left border-collapse">
             <thead>
               <tr className="border-b-2 border-outline-variant dark:border-sky-glow/25 text-primary dark:text-sky-glow">
-                <th className="py-3 px-3">Panggilan</th>
+                <th className="py-3 px-3">Kode Kasus</th>
                 <th className="py-3 px-3">Wilayah</th>
-                <th className="py-3 px-3">Status</th>
+                <th className="py-3 px-3">Risiko</th>
+                <th className="py-3 px-3">Status Jaminan</th>
+                <th className="py-3 px-3">Status Tiket</th>
                 <th className="py-3 px-3">Tahap</th>
                 <th className="py-3 px-3">Nonaktif</th>
-                <th className="py-3 px-3">Kontrol</th>
-                <th className="py-3 px-3">Pendamping</th>
+                <th className="py-3 px-3">Urgensi</th>
               </tr>
             </thead>
             <tbody>
-              {filteredPatients.map((pt) => {
+              {filteredCases.map((pt) => {
+                const effStage = getEffectiveStage(pt);
                 const daysLeft = diffDays(currentDate, pt.nextVisitDate);
-                const inactiveMo = inactiveMonthsFrom(pt.inactiveSince, currentDate);
+                const urgency = getUrgencyLabel(daysLeft);
+                const ptTicket = getTicketForPatient(pt.id);
+                const inactiveText =
+                  pt.status === 'aktif' || pt.status === 'pulih'
+                    ? '-'
+                    : formatInactiveDurationId(
+                        pt.inactiveSince,
+                        currentDate,
+                        pt.inactiveUnknown
+                      );
                 return (
                   <tr
                     key={pt.id}
-                    onClick={() => {
-                      selectActivePatient(pt.id);
+                    onClick={() =>
                       openDetail({
-                        title: pt.nickname,
-                        subtitle: `${pt.district} · Kelompok ${pt.group.toUpperCase()}`,
-                        status: pt.status.replace('_', ' '),
+                        title: `Kasus Anonim ${pt.caseCode}`,
+                        subtitle: `${pt.district} · Kelompok ${RISK_GROUP_INFO[pt.group].label}`,
+                        status: `Jaminan: ${getInsuranceStatusLabel(pt.status)} · Tiket: ${getTicketStatusLabel(ptTicket?.status)}`,
                         statusTone:
                           pt.status === 'aktif'
                             ? 'success'
                             : pt.status === 'nonaktif'
                               ? 'danger'
                               : 'gold',
-                        meaning: `Tahap hambatan: ${BOTTLENECK_LABELS[pt.bottleneckStage]}. Pernah reaktivasi: ${
-                          pt.everReactivated ? 'Ya' : 'Belum'
-                        }. Tugas data dikonfirmasi: ${
+                        meaning: `Risiko ${RISK_GROUP_INFO[pt.group].label} (${RISK_GROUP_INFO[pt.group].essayDefinition}). Tahap saat ini: ${BOTTLENECK_LABELS[effStage]}. Lama nonaktif: ${inactiveText}. Data lengkap: ${
                           pt.dataTasks.filter((t) => t.companionConfirmed).length
                         }/4.`,
                         nextStep:
-                          pt.status === 'pulih'
-                            ? 'Lanjutkan pemantauan di JAMIN JAGA.'
-                            : pt.status === 'nonaktif' || pt.status === 'diproses'
-                              ? 'Buka JAMIN URUS untuk melihat jalur pendampingan.'
-                              : 'Buka JAMIN CEK untuk memperbarui status.',
-                        responsible: pt.companion,
-                        deadline: formatDateId(pt.nextVisitDate),
+                          effStage === 'selesai'
+                            ? 'Kasus selesai dan tidak dihitung sebagai hambatan aktif.'
+                            : 'Tindak lanjuti melalui Ruang Pendamping tanpa mengungkap identitas pada ringkasan wilayah.',
+                        responsible: 'Tim Pendamping Wilayah',
+                        deadline: `${formatDateId(pt.nextVisitDate)} (${formatDaysShortLabelId(daysLeft)})`,
                         history: [
                           {
                             date: formatDateId(pt.lastCheckedDate),
-                            text: `Pemeriksaan terakhir tercatat.`,
+                            text: 'Pemeriksaan terakhir tercatat (ringkasan anonim).',
                           },
                         ],
-                        actionLabel:
-                          pt.status === 'pulih'
-                            ? 'Buka JAMIN JAGA'
-                            : pt.status === 'nonaktif' || pt.status === 'diproses'
-                              ? 'Buka JAMIN URUS'
-                              : 'Buka JAMIN CEK',
-                        onAction: () =>
-                          onNavigate(
-                            pt.status === 'pulih'
-                              ? 'jamin-jaga'
-                              : pt.status === 'nonaktif' || pt.status === 'diproses'
-                                ? 'jamin-urus'
-                                : 'jamin-cek'
-                          ),
-                      });
-                    }}
+                      })
+                    }
                     className="border-b border-outline-variant/60 dark:border-white/10 hover:bg-surface-container/60 dark:hover:bg-blue/25 cursor-pointer"
                   >
-                    <td className="py-3 px-3 font-semibold text-primary dark:text-white">
-                      {pt.nickname}
+                    <td className="py-3 px-3 font-semibold text-primary dark:text-white tabular-nums">
+                      {pt.caseCode}
                     </td>
                     <td className="py-3 px-3">{pt.district}</td>
-                    <td className="py-3 px-3 capitalize">
-                      {pt.status.replace('_', ' ')}
+                    <td className="py-3 px-3 font-medium">
+                      {RISK_GROUP_INFO[pt.group].label}
                     </td>
                     <td className="py-3 px-3">
-                      {BOTTLENECK_LABELS[pt.bottleneckStage]}
+                      {getInsuranceStatusLabel(pt.status)}
                     </td>
-                    <td className="py-3 px-3 tabular-nums">
-                      {inactiveMo > 0 ? `${inactiveMo} bln` : '-'}
+                    <td className="py-3 px-3">
+                      {getTicketStatusLabel(ptTicket?.status)}
                     </td>
-                    <td className="py-3 px-3 tabular-nums">
-                      {formatDateId(pt.nextVisitDate)} ({daysLeft < 0 ? `lewat ${Math.abs(daysLeft)}h` : `${daysLeft}h`})
-                    </td>
-                    <td className="py-3 px-3">{pt.companion}</td>
+                    <td className="py-3 px-3">{BOTTLENECK_LABELS[effStage]}</td>
+                    <td className="py-3 px-3 tabular-nums">{inactiveText}</td>
+                    <td className="py-3 px-3 tabular-nums">{urgency.label}</td>
                   </tr>
                 );
               })}
@@ -632,9 +700,9 @@ export const PetaHambatanPage: React.FC<PetaHambatanPageProps> = ({
         <p className="text-on-surface leading-relaxed">
           File CSV memuat indikator wilayah <strong>{districtLabel}</strong> dan
           filter <strong>{stageLabel}</strong> per{' '}
-          <strong>{formatDateId(currentDate)}</strong>. Tanpa identitas pasien,
-          dan seluruh hitungan 1–4 otomatis disamarkan sebagai{' '}
-          <strong>&lt;5</strong>.
+          <strong>{formatDateId(currentDate)}</strong> dengan kode kasus anonim
+          (tanpa nama panggilan maupun identitas pasien). Seluruh hitungan 1–4
+          otomatis disamarkan sebagai <strong>&lt;5</strong>.
         </p>
       </ConfirmDialog>
     </div>

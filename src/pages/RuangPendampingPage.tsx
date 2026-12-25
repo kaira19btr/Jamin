@@ -7,19 +7,32 @@ import {
   ClipboardEdit,
   Download,
   Gavel,
+  Lock,
   Phone,
   Search,
   ShieldAlert,
   UserPlus,
-  Users,
   XCircle,
 } from 'lucide-react';
 import { useJamin } from '../context/JaminContext';
 import { PageRoute, TicketRecord } from '../types';
 import { MessagePanel } from '../components/MessagePanel';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { evaluateRoutes } from '../utils/caseRules';
-import { diffDays, formatDateId, inactiveMonthsFrom } from '../utils/dateUtils';
+import {
+  RISK_GROUP_INFO,
+  evaluateRoutes,
+  getApprovalReadiness,
+  getInsuranceStatusLabel,
+  getTicketStatusLabel,
+  getUrgencyLabel,
+  isTicketClosed,
+} from '../utils/caseRules';
+import {
+  diffDays,
+  formatDateId,
+  formatDaysCountdownId,
+  inactiveMonthsOrNull,
+} from '../utils/dateUtils';
 import { downloadTicketPdf } from '../utils/pdfExport';
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { maskSmallCount } from '../utils/analytics';
@@ -49,13 +62,15 @@ export const RuangPendampingPage: React.FC<RuangPendampingPageProps> = ({
   onNavigate,
 }) => {
   const {
-    patients,
-    tickets,
+    visiblePatients,
+    visibleTickets,
     activeTicket,
     selectActiveTicket,
     currentDate,
     role,
+    assignedCompanion,
     addTicketNote,
+    advanceTicketStage,
     requestCoordinatorHelp,
     escalateTicket,
     recordDecision,
@@ -74,33 +89,30 @@ export const RuangPendampingPage: React.FC<RuangPendampingPageProps> = ({
   const [decisionOpen, setDecisionOpen] = useState(false);
   const [decisionOutcome, setDecisionOutcome] = useState<'disetujui' | 'ditolak'>('disetujui');
   const [decisionNote, setDecisionNote] = useState('');
+  const [decisionError, setDecisionError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const openTicketsCount = tickets.filter(
-    (t) => t.status === 'terbuka' || t.status === 'diproses'
+  const openTicketsCount = visibleTickets.filter((t) => !isTicketClosed(t)).length;
+  const overdueCount = visibleTickets.filter(
+    (t) => !isTicketClosed(t) && diffDays(currentDate, t.deadline) < 0
   ).length;
-  const overdueCount = tickets.filter(
-    (t) =>
-      (t.status === 'terbuka' || t.status === 'diproses') &&
-      diffDays(currentDate, t.deadline) < 0
-  ).length;
-  const urgentPatientsCount = patients.filter(
+  const urgentPatientsCount = visiblePatients.filter(
     (p) => diffDays(currentDate, p.nextVisitDate) < 3
   ).length;
 
   const filteredTickets = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return tickets
+    return visibleTickets
       .filter((t) => {
-        const isClosed =
-          t.status === 'ditutup_disetujui' || t.status === 'ditutup_ditolak';
+        const closed = isTicketClosed(t);
         const daysLeft = diffDays(currentDate, t.deadline);
         if (filter === 'merah' && t.group !== 'merah') return false;
         if (filter === 'kuning' && t.group !== 'kuning') return false;
         if (filter === 'hijau' && t.group !== 'hijau') return false;
-        if (filter === 'mendekati' && (isClosed || daysLeft < 0 || daysLeft > 3)) return false;
-        if (filter === 'lewat' && (isClosed || daysLeft >= 0)) return false;
-        if (filter === 'ditutup' && !isClosed) return false;
+        if (filter === 'mendekati' && (closed || daysLeft < 0 || daysLeft > 3))
+          return false;
+        if (filter === 'lewat' && (closed || daysLeft >= 0)) return false;
+        if (filter === 'ditutup' && !closed) return false;
         if (
           q &&
           !t.id.toLowerCase().includes(q) &&
@@ -112,33 +124,71 @@ export const RuangPendampingPage: React.FC<RuangPendampingPageProps> = ({
         return true;
       })
       .sort((a, b) => {
+        // Closed tickets ALWAYS last
+        const aClosed = isTicketClosed(a) ? 1 : 0;
+        const bClosed = isTicketClosed(b) ? 1 : 0;
+        if (aClosed !== bClosed) return aClosed - bClosed;
+
         if (sortBy === 'name') {
           return a.patientNickname.localeCompare(b.patientNickname, 'id');
         }
         if (sortBy === 'risk') return RISK_ORDER[a.group] - RISK_ORDER[b.group];
         if (sortBy === 'inactive') {
-          const pa = patients.find((p) => p.id === a.patientId);
-          const pb = patients.find((p) => p.id === b.patientId);
-          return (
-            inactiveMonthsFrom(pb?.inactiveSince, currentDate) -
-            inactiveMonthsFrom(pa?.inactiveSince, currentDate)
-          );
+          const pa = visiblePatients.find((p) => p.id === a.patientId);
+          const pb = visiblePatients.find((p) => p.id === b.patientId);
+          const ma = pa
+            ? inactiveMonthsOrNull(pa.inactiveSince, currentDate, pa.inactiveUnknown) ?? -1
+            : -1;
+          const mb = pb
+            ? inactiveMonthsOrNull(pb.inactiveSince, currentDate, pb.inactiveUnknown) ?? -1
+            : -1;
+          return mb - ma;
         }
         return diffDays(currentDate, a.deadline) - diffDays(currentDate, b.deadline);
       });
-  }, [tickets, filter, search, sortBy, currentDate, patients]);
+  }, [visibleTickets, filter, search, sortBy, currentDate, visiblePatients]);
+
+  if (role === 'pasien') {
+    return (
+      <div className="cmd-card p-8 flex flex-col items-center text-center gap-4">
+        <Lock className="w-10 h-10 text-gold" aria-hidden="true" />
+        <h1 className="font-headline text-headline-lg text-primary dark:text-white">
+          Ruang Pendamping Tidak Tersedia untuk Pasien
+        </h1>
+        <p className="text-surface-muted dark:text-slate-200 max-w-xl">
+          Halaman ini khusus bagi Pendamping Muda dan Koordinator. Anda dapat
+          memantau status kasus pribadi Anda di Beranda atau JAMIN URUS.
+        </p>
+        <button
+          type="button"
+          onClick={() => onNavigate('beranda')}
+          className="min-h-[48px] px-6 py-3 cmd-btn-gold cursor-pointer"
+        >
+          Kembali ke Beranda
+        </button>
+      </div>
+    );
+  }
 
   const selectedTicket =
     filteredTickets.find((t) => t.id === activeTicket?.id) ??
     filteredTickets[0] ??
-    activeTicket ??
-    tickets[0];
+    (activeTicket && visibleTickets.some((t) => t.id === activeTicket.id)
+      ? activeTicket
+      : visibleTickets[0]);
 
-  const selectedPatient = patients.find((p) => p.id === selectedTicket?.patientId);
+  const selectedPatient = visiblePatients.find(
+    (p) => p.id === selectedTicket?.patientId
+  );
   const selectedEval =
     selectedPatient && selectedTicket
       ? evaluateRoutes(selectedPatient, currentDate, selectedTicket)
       : null;
+  const readiness = getApprovalReadiness(selectedTicket);
+  const stage3Done =
+    selectedTicket?.currentStage === 'Usulkan' ||
+    selectedTicket?.currentStage === 'Selesaikan' ||
+    isTicketClosed(selectedTicket);
 
   const handleSaveNote = () => {
     if (!selectedTicket || !noteDraft.trim()) return;
@@ -159,12 +209,17 @@ export const RuangPendampingPage: React.FC<RuangPendampingPageProps> = ({
 
   const handleConfirmDecision = () => {
     if (!selectedTicket) return;
-    recordDecision(selectedTicket.id, decisionOutcome, decisionNote);
+    const res = recordDecision(selectedTicket.id, decisionOutcome, decisionNote);
+    if (!res.ok) {
+      setDecisionError(res.error ?? 'Keputusan belum dapat dicatat.');
+      return;
+    }
     setFeedback(
       decisionOutcome === 'disetujui'
-        ? `Simulasi keputusan: Tiket ${selectedTicket.id} Disetujui. Status berubah ke Pulih (lanjut di JAMIN JAGA).`
+        ? `Simulasi keputusan: Tiket ${selectedTicket.id} Disetujui. Jalur A Selesai, Jalur B dilanjutkan di JAMIN JAGA, Jalur C tidak diperlukan.`
         : `Simulasi keputusan: Jalur A ditolak. Jalur C (Jaminan lain) aktif otomatis.`
     );
+    setDecisionError(null);
     setDecisionNote('');
     setDecisionOpen(false);
   };
@@ -177,14 +232,15 @@ export const RuangPendampingPage: React.FC<RuangPendampingPageProps> = ({
           <div>
             <span className="font-semibold text-secondary-dark dark:text-gold capitalize">
               Peran aktif: {role}
+              {role === 'pendamping' ? ` (${assignedCompanion})` : ''}
             </span>
             <h1 className="font-display text-display-md text-primary dark:text-white">
               Ruang Pendamping
             </h1>
             <p className="text-surface-muted dark:text-slate-200 max-w-2xl">
-              Seluruh laporan status nonaktif dari JAMIN CEK otomatis masuk ke
-              daftar tiket ini. Gunakan pencarian, filter, dan pengurutan untuk
-              memprioritaskan pasien.
+              {role === 'pendamping'
+                ? `Menampilkan pasien dan tiket yang ditugaskan kepada ${assignedCompanion}. Tiket yang sudah ditutup diletakkan di bagian bawah.`
+                : 'Menampilkan seluruh pasien dan tiket lintas wilayah. Tiket yang sudah ditutup diletakkan di bagian bawah.'}
             </p>
           </div>
           <button
@@ -200,10 +256,26 @@ export const RuangPendampingPage: React.FC<RuangPendampingPageProps> = ({
         {/* Live KPI Summary */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { label: 'Total Pasien', value: patients.length, display: String(patients.length) },
-            { label: 'Tiket Aktif', value: openTicketsCount, display: maskSmallCount(openTicketsCount) },
-            { label: 'Lewat Tenggat', value: overdueCount, display: maskSmallCount(overdueCount) },
-            { label: 'Kontrol < 3 Hari', value: urgentPatientsCount, display: maskSmallCount(urgentPatientsCount) },
+            {
+              label: role === 'pendamping' ? 'Pasien Dampingan' : 'Total Pasien',
+              value: visiblePatients.length,
+              display: maskSmallCount(visiblePatients.length),
+            },
+            {
+              label: 'Tiket Aktif',
+              value: openTicketsCount,
+              display: maskSmallCount(openTicketsCount),
+            },
+            {
+              label: 'Lewat Tenggat',
+              value: overdueCount,
+              display: maskSmallCount(overdueCount),
+            },
+            {
+              label: 'Kontrol < 3 Hari',
+              value: urgentPatientsCount,
+              display: maskSmallCount(urgentPatientsCount),
+            },
           ].map((item) => (
             <div key={item.label} className="cmd-subsurface p-4">
               <span className="text-surface-muted dark:text-sky-glow block font-medium">
@@ -306,21 +378,23 @@ export const RuangPendampingPage: React.FC<RuangPendampingPageProps> = ({
           ) : (
             filteredTickets.map((t) => {
               const selected = selectedTicket?.id === t.id;
-              const isClosed =
-                t.status === 'ditutup_disetujui' ||
-                t.status === 'ditutup_ditolak';
+              const closed = isTicketClosed(t);
               const daysLeft = diffDays(currentDate, t.deadline);
-              const overdue = !isClosed && daysLeft < 0;
+              const overdue = !closed && daysLeft < 0;
+              const pt = visiblePatients.find((p) => p.id === t.patientId);
               return (
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => selectActiveTicket(t.id)}
+                  onClick={() => {
+                    selectActiveTicket(t.id);
+                    setDecisionError(null);
+                  }}
                   className={`cmd-card p-4 text-left flex flex-col gap-2 cursor-pointer transition-all ${
                     selected
                       ? 'border-2 border-gold shadow-[0_0_20px_rgba(237,177,4,0.28)]'
                       : 'hover:border-sky-glow/60'
-                  }`}
+                  } ${closed ? 'opacity-75' : ''}`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -340,30 +414,39 @@ export const RuangPendampingPage: React.FC<RuangPendampingPageProps> = ({
                             : 'bg-success-container text-on-success-container'
                       }`}
                     >
-                      {t.group.toUpperCase()}
+                      {RISK_GROUP_INFO[t.group].label}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-surface-muted dark:text-slate-200">
+                    <span>
+                      Jaminan:{' '}
+                      <strong>
+                        {pt ? getInsuranceStatusLabel(pt.status) : '-'}
+                      </strong>{' '}
+                      · Tiket: <strong>{getTicketStatusLabel(t.status)}</strong>
                     </span>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-surface-muted dark:text-slate-200">
-                      Jalur: <strong>{t.activeRoutes.join(', ')}</strong> · {t.companion}
+                      Jalur: <strong>{t.activeRoutes.join(', ') || '-'}</strong> ·{' '}
+                      {t.companion}
                     </span>
                     <span
                       className={`font-semibold tabular-nums ${
-                        isClosed
+                        closed
                           ? 'text-success dark:text-emerald-300'
                           : overdue
                             ? 'text-error'
                             : 'text-primary dark:text-sky-glow'
                       }`}
                     >
-                      {isClosed
+                      {closed
                         ? t.status === 'ditutup_disetujui'
                           ? 'Disetujui'
                           : 'Ditolak'
-                        : overdue
-                          ? `Lewat ${Math.abs(daysLeft)}h`
-                          : `${daysLeft}h lagi`}
+                        : formatDaysCountdownId(daysLeft)}
                     </span>
                   </div>
                 </button>
@@ -387,7 +470,8 @@ export const RuangPendampingPage: React.FC<RuangPendampingPageProps> = ({
                     </h2>
                     <p className="text-surface-muted dark:text-slate-200">
                       {selectedPatient.district} · Pendamping:{' '}
-                      <strong>{selectedTicket.companion}</strong> · Tenggat:{' '}
+                      <strong>{selectedTicket.companion}</strong> · Lama nonaktif:{' '}
+                      <strong>{selectedEval.inactiveLabel}</strong> · Tenggat:{' '}
                       <strong className="tabular-nums">
                         {formatDateId(selectedTicket.deadline)}
                       </strong>
@@ -410,6 +494,23 @@ export const RuangPendampingPage: React.FC<RuangPendampingPageProps> = ({
                   </button>
                 </div>
 
+                {/* Separated Labels: Status Jaminan, Status Tiket, Risiko, Urgensi */}
+                <div className="flex flex-wrap gap-2">
+                  <span className="px-3 py-1 rounded-full bg-surface-container dark:bg-blue/40 text-primary dark:text-sky-glow font-semibold">
+                    Status Jaminan: {getInsuranceStatusLabel(selectedPatient.status)}
+                  </span>
+                  <span className="px-3 py-1 rounded-full bg-surface-container dark:bg-blue/30 text-primary dark:text-slate-100 font-semibold">
+                    Status Tiket: {getTicketStatusLabel(selectedTicket.status)}
+                  </span>
+                  <span className="px-3 py-1 rounded-full bg-surface-warm dark:bg-amber-950/60 text-on-surface-warm dark:text-gold font-semibold">
+                    Risiko {RISK_GROUP_INFO[selectedPatient.group].label}:{' '}
+                    {RISK_GROUP_INFO[selectedPatient.group].essayDefinition}
+                  </span>
+                  <span className="px-3 py-1 rounded-full bg-error-container text-on-error-container font-semibold">
+                    Urgensi: {getUrgencyLabel(selectedEval.daysUntilVisit).label}
+                  </span>
+                </div>
+
                 {/* Evaluated Route Badges */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {selectedEval.routes.map((route) => (
@@ -421,14 +522,19 @@ export const RuangPendampingPage: React.FC<RuangPendampingPageProps> = ({
                           title: `Jalur ${route.id} · ${route.title}`,
                           subtitle: selectedPatient.nickname,
                           status: route.statusLabel,
-                          statusTone: route.active ? 'success' : 'info',
+                          statusTone:
+                            route.statusLabel === 'Perlu diperiksa pendamping'
+                              ? 'warning'
+                              : route.active || route.statusLabel === 'Selesai'
+                                ? 'success'
+                                : 'info',
                           meaning: `${route.description} ${route.reason}`,
                           nextStep: 'Buka JAMIN URUS untuk mengelola jalur ini.',
                           responsible: selectedTicket.companion,
                           deadline: formatDateId(selectedTicket.deadline),
                           history: selectedTicket.activities.slice(-3).map((a) => ({
                             date: formatDateId(a.date),
-                            text: a.description,
+                            text: `${a.actor}: ${a.description}`,
                           })),
                           actionLabel: 'Buka JAMIN URUS',
                           onAction: () => onNavigate('jamin-urus'),
@@ -477,6 +583,22 @@ export const RuangPendampingPage: React.FC<RuangPendampingPageProps> = ({
                     <span>Catat Hasil</span>
                   </button>
 
+                  {!isTicketClosed(selectedTicket) && !stage3Done && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        advanceTicketStage(selectedTicket.id, 'Usulkan');
+                        setFeedback(
+                          `Tiket ${selectedTicket.id} ditandai selesai Tahap 3 ("Usulkan").`
+                        );
+                      }}
+                      className="min-h-[48px] px-4 py-2 rounded-md border border-gold text-primary dark:text-gold font-semibold inline-flex items-center gap-2 cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
+                      <span>Tandai Tahap 3: Usulkan</span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => {
@@ -501,43 +623,81 @@ export const RuangPendampingPage: React.FC<RuangPendampingPageProps> = ({
                   </button>
                 </div>
 
-                {/* Simulasi Keputusan inside Companion Room */}
-                <div className="cmd-subsurface p-4 flex flex-col gap-3 border border-gold/50">
+                {/* Simulasi Keputusan inside Companion Room (Koordinator ONLY) */}
+                <div
+                  data-demo-id="decision-section"
+                  className="cmd-subsurface p-4 flex flex-col gap-3 border border-gold/50"
+                >
                   <span className="font-semibold text-primary dark:text-gold flex items-center gap-2">
                     <Gavel className="w-5 h-5" aria-hidden="true" />
-                    <span>Simulasi keputusan</span>
+                    <span>Simulasi keputusan (Khusus Koordinator)</span>
                   </span>
                   {selectedTicket.decision ? (
                     <p className="text-on-surface dark:text-slate-100">
                       Sudah diputuskan:{' '}
                       <strong>{selectedTicket.decision.outcome.toUpperCase()}</strong> (
-                      {formatDateId(selectedTicket.decision.decidedAt)}) —{' '}
+                      {formatDateId(selectedTicket.decision.decidedAt)} ·{' '}
+                      {selectedTicket.decision.decidedBy}) —{' '}
                       {selectedTicket.decision.note}
                     </p>
+                  ) : role === 'pendamping' ? (
+                    <div className="flex flex-col gap-2">
+                      <p className="text-surface-muted dark:text-slate-200">
+                        Pendamping menyiapkan tiket dan berkas. Hanya{' '}
+                        <strong>Koordinator</strong> yang dapat mencatat keputusan.
+                      </p>
+                      {!readiness.ready && (
+                        <ul className="list-disc pl-5 text-secondary-dark dark:text-amber-200 flex flex-col gap-1">
+                          {readiness.missing.map((m) => (
+                            <li key={m}>{m}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   ) : (
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDecisionOutcome('disetujui');
-                          setDecisionOpen(true);
-                        }}
-                        className="min-h-[48px] px-4 py-2 rounded-md bg-success text-white font-semibold inline-flex items-center gap-2 cursor-pointer"
-                      >
-                        <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
-                        <span>Setujui</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDecisionOutcome('ditolak');
-                          setDecisionOpen(true);
-                        }}
-                        className="min-h-[48px] px-4 py-2 rounded-md bg-error text-white font-semibold inline-flex items-center gap-2 cursor-pointer"
-                      >
-                        <XCircle className="w-5 h-5" aria-hidden="true" />
-                        <span>Tolak (Buka Jalur C)</span>
-                      </button>
+                    <div className="flex flex-col gap-3">
+                      {!readiness.ready && (
+                        <div className="cmd-card-warm p-3 flex flex-col gap-1">
+                          <span className="font-semibold text-on-surface-warm dark:text-gold">
+                            Belum dapat disetujui — lengkapi terlebih dahulu:
+                          </span>
+                          <ul className="list-disc pl-5 text-on-surface-warm dark:text-amber-100 flex flex-col gap-0.5">
+                            {readiness.missing.map((m) => (
+                              <li key={m}>{m}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {decisionError && (
+                        <p className="font-semibold text-error">{decisionError}</p>
+                      )}
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={!readiness.ready}
+                          onClick={() => {
+                            setDecisionOutcome('disetujui');
+                            setDecisionError(null);
+                            setDecisionOpen(true);
+                          }}
+                          className="min-h-[48px] px-4 py-2 rounded-md bg-success text-white font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                        >
+                          <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
+                          <span>Setujui</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDecisionOutcome('ditolak');
+                            setDecisionError(null);
+                            setDecisionOpen(true);
+                          }}
+                          className="min-h-[48px] px-4 py-2 rounded-md bg-error text-white font-semibold inline-flex items-center gap-2 cursor-pointer"
+                        >
+                          <XCircle className="w-5 h-5" aria-hidden="true" />
+                          <span>Tolak (Buka Jalur C)</span>
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -726,9 +886,12 @@ export const RuangPendampingPage: React.FC<RuangPendampingPageProps> = ({
       >
         <p className="text-on-surface leading-relaxed">
           {decisionOutcome === 'disetujui'
-            ? 'Status pasien berubah menjadi Pulih dan berlanjut ke JAMIN JAGA hingga pendamping mengonfirmasi seluruh data selesai.'
+            ? 'Jalur A menjadi Selesai, Jalur B dilanjutkan di JAMIN JAGA hingga pendamping mengonfirmasi seluruh data selesai, dan Jalur C tidak diperlukan.'
             : 'Jalur A ditutup sebagai ditolak dan Jalur C (Jaminan lain) langsung terbuka otomatis.'}
         </p>
+        {decisionError && (
+          <p className="font-semibold text-error">{decisionError}</p>
+        )}
         <textarea
           rows={3}
           value={decisionNote}

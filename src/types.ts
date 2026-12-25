@@ -13,8 +13,13 @@ export type ThemeMode = 'dark' | 'light';
 
 export type CekResult = 'aktif' | 'nonaktif' | 'belum';
 
-export type PatientCoreStatus = 'aktif' | 'nonaktif' | 'diproses' | 'pulih' | 'belum_cek';
+/** Canonical insurance status (Status Jaminan) — kept separate from Ticket Status */
+export type InsuranceStatus = 'aktif' | 'nonaktif' | 'pulih' | 'belum_cek';
 
+/** Visual shield state derived consistently across app */
+export type ShieldVisualState = 'aktif' | 'nonaktif' | 'diproses' | 'pulih';
+
+/** Essay-aligned risk groups */
 export type RiskGroup = 'merah' | 'kuning' | 'hijau';
 
 export type RouteId = 'A' | 'B' | 'C' | 'D';
@@ -26,7 +31,12 @@ export type BottleneckStageKey =
   | 'kelurahan'
   | 'keputusan'
   | 'perbaikan'
-  | 'jaminan';
+  | 'jaminan'
+  | 'selesai';
+
+export type ActiveBottleneckStageKey = Exclude<BottleneckStageKey, 'selesai'>;
+
+export type ReactivationHistory = 'belum' | 'pernah' | 'tidak_tahu';
 
 export interface RouteEvaluation {
   id: RouteId;
@@ -48,8 +58,16 @@ export interface ActivityEntry {
   id: string;
   date: string;
   actor: string;
+  actorRole?: UserRole | 'sistem';
   description: string;
   status: 'done' | 'pending' | 'upcoming' | 'warning';
+}
+
+export interface VisitHistoryEntry {
+  id: string;
+  date: string;
+  time: string;
+  note: string;
 }
 
 export interface AlarmSchedule {
@@ -61,6 +79,7 @@ export interface AlarmSchedule {
   enabled: boolean;
   reminderDaysBefore: number;
   snoozedUntil?: string; // YYYY-MM-DD
+  recurrence?: 'dua_kali_seminggu' | 'bulanan' | 'sekali';
 }
 
 export interface DataCorrectionTask {
@@ -77,39 +96,56 @@ export interface DataCorrectionTask {
 
 export interface PatientRecord {
   id: string;
+  caseCode: string; // Anonymous code e.g. K-001
   nickname: string;
   district: DistrictKey;
   group: RiskGroup;
   companion: string;
-  status: PatientCoreStatus;
-  /** Date when status became inactive (YYYY-MM-DD), if applicable */
+  /** Canonical insurance status (Status Jaminan) */
+  status: InsuranceStatus;
+  /** Date when status became inactive (YYYY-MM-DD), if known */
   inactiveSince?: string;
+  /** True when patient explicitly answered "Tidak tahu" for inactive date */
+  inactiveUnknown?: boolean;
+  /** Whether patient ever reactivated before */
   everReactivated: boolean;
+  /** Explicit 3-state reactivation history when reported */
+  reactivationHistory?: ReactivationHistory;
   nextVisitDate: string; // YYYY-MM-DD
   nextVisitTime: string; // HH:mm
+  visitStepToggle?: boolean; // alternates +3 / +4 days for twice-weekly Merah
+  visitHistory: VisitHistoryEntry[];
   bottleneckStage: BottleneckStageKey;
   lastCheckedDate: string; // YYYY-MM-DD
   dataTasks: DataCorrectionTask[];
 }
 
+export type TicketStatus =
+  | 'terbuka'
+  | 'diproses'
+  | 'ditutup_disetujui'
+  | 'ditutup_ditolak';
+
 export interface TicketRecord {
   id: string;
   patientId: string;
+  caseCode: string;
   patientNickname: string;
   district: DistrictKey;
   group: RiskGroup;
   companion: string;
   createdAt: string; // YYYY-MM-DD
   deadline: string; // YYYY-MM-DD
-  status: 'terbuka' | 'diproses' | 'ditutup_disetujui' | 'ditutup_ditolak';
+  status: TicketStatus;
   currentStage:
     | 'Uji kelayakan'
     | 'Rapikan berkas'
     | 'Usulkan'
     | 'Selesaikan';
-  bottleneckStage: BottleneckStageKey;
+  bottleneckStage: ActiveBottleneckStageKey;
   activeRoutes: RouteId[];
   routeARejected: boolean;
+  needsCompanionCheck?: boolean;
   decision?: {
     outcome: 'disetujui' | 'ditolak';
     decidedAt: string;
@@ -145,6 +181,7 @@ export interface AppNotification {
   targetRoute: PageRoute;
   patientId?: string;
   ticketId?: string;
+  createdByTimeMachine?: boolean;
 }
 
 export interface CardDetailPayload {
@@ -166,4 +203,10 @@ export interface FaqItem {
   question: string;
   answer: string;
   keywords: string;
+}
+
+export interface NonaktifReportDetails {
+  inactiveSince?: string;
+  inactiveUnknown: boolean;
+  reactivationHistory: ReactivationHistory;
 }

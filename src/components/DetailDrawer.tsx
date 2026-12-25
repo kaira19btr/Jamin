@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Calendar, CheckCircle2, Clock, Info, UserCheck, X } from 'lucide-react';
 import { useJamin } from '../context/JaminContext';
 
@@ -22,23 +23,23 @@ export const DetailDrawer: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [detailPayload, closeDetail]);
 
-  if (!detailPayload) return null;
+  if (!detailPayload || typeof document === 'undefined') return null;
 
   const toneClass = TONE_CLASSES[detailPayload.statusTone ?? 'info'];
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="detail-drawer-title"
-      className="fixed inset-0 z-50 bg-black/65 flex justify-end"
+      className="fixed inset-0 z-[100] bg-black/70 flex items-center justify-end"
       onClick={(e) => {
         if (e.target === e.currentTarget) closeDetail();
       }}
     >
-      <div className="w-full max-w-lg bg-surface dark:bg-[#06183b] text-on-surface dark:text-white h-full overflow-y-auto border-l border-outline-variant dark:border-sky-glow/25 p-6 flex flex-col gap-5 shadow-2xl animate-page-enter">
+      <div className="w-full max-w-lg bg-surface dark:bg-[#06183b] text-on-surface dark:text-white h-full max-h-screen overflow-y-auto border-l border-outline-variant dark:border-sky-glow/25 p-6 flex flex-col gap-5 shadow-2xl animate-page-enter">
         <div className="flex items-start justify-between gap-4 border-b border-outline-variant dark:border-sky-glow/20 pb-4">
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1 min-w-0">
             {detailPayload.subtitle && (
               <span className="text-[16px] font-medium text-surface-muted dark:text-sky-glow">
                 {detailPayload.subtitle}
@@ -63,7 +64,7 @@ export const DetailDrawer: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <span className={`inline-flex items-center gap-2 px-4 py-2 rounded-full font-semibold ${toneClass}`}>
-            <Info className="w-5 h-5" aria-hidden="true" />
+            <Info className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>{detailPayload.status}</span>
           </span>
         </div>
@@ -85,11 +86,11 @@ export const DetailDrawer: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="cmd-subsurface p-4 flex items-start gap-3">
             <UserCheck className="w-5 h-5 text-primary dark:text-sky-glow shrink-0 mt-1" aria-hidden="true" />
-            <div>
+            <div className="min-w-0">
               <span className="text-[16px] text-surface-muted dark:text-slate-300 block">
                 Penanggung jawab
               </span>
-              <span className="font-semibold text-on-surface dark:text-white">
+              <span className="font-semibold text-on-surface dark:text-white break-words">
                 {detailPayload.responsible}
               </span>
             </div>
@@ -97,11 +98,11 @@ export const DetailDrawer: React.FC = () => {
 
           <div className="cmd-subsurface p-4 flex items-start gap-3">
             <Calendar className="w-5 h-5 text-secondary-dark dark:text-gold shrink-0 mt-1" aria-hidden="true" />
-            <div>
+            <div className="min-w-0">
               <span className="text-[16px] text-surface-muted dark:text-slate-300 block">
                 Batas waktu
               </span>
-              <span className="font-semibold text-on-surface dark:text-white tabular-nums">
+              <span className="font-semibold text-on-surface dark:text-white tabular-nums break-words">
                 {detailPayload.deadline}
               </span>
             </div>
@@ -124,11 +125,11 @@ export const DetailDrawer: React.FC = () => {
                     className="w-5 h-5 text-success dark:text-emerald-400 shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
-                  <div>
+                  <div className="min-w-0">
                     <span className="font-semibold text-primary dark:text-gold block tabular-nums">
                       {item.date}
                     </span>
-                    <span className="text-on-surface dark:text-slate-100">
+                    <span className="text-on-surface dark:text-slate-100 break-words">
                       {item.text}
                     </span>
                   </div>
@@ -165,6 +166,7 @@ export const DetailDrawer: React.FC = () => {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

@@ -292,13 +292,22 @@ html.dark .cmd-hero {
   animation: softGlow 3.2s ease-in-out infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
+  .demo-highlight {
+    outline: 3px solid #edb104 !important;
+    outline-offset: 4px;
+    box-shadow: 0 0 0 6px rgba(237, 177, 4, 0.25), 0 0 28px rgba(237, 177, 4, 0.45) !important;
+    border-radius: 16px;
+    scroll-margin-top: 100px;
+    scroll-margin-bottom: 120px;
   }
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
-}

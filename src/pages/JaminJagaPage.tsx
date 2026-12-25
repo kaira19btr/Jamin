@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   BookOpen,
   CalendarDays,
@@ -12,7 +12,17 @@ import { BELAJAR_MANDIRI_ITEMS } from '../data/patientsData';
 import { DataCorrectionTask, PageRoute } from '../types';
 import { JagaShield4 } from '../components/JagaShield4';
 import { MessagePanel } from '../components/MessagePanel';
-import { diffDays, formatDateId } from '../utils/dateUtils';
+import {
+  RISK_GROUP_INFO,
+  getInsuranceStatusLabel,
+  getTicketStatusLabel,
+  getUrgencyLabel,
+} from '../utils/caseRules';
+import {
+  diffDays,
+  formatDateId,
+  formatDaysCountdownId,
+} from '../utils/dateUtils';
 
 interface JaminJagaPageProps {
   onNavigate: (route: PageRoute) => void;
@@ -20,7 +30,8 @@ interface JaminJagaPageProps {
 
 export const JaminJagaPage: React.FC<JaminJagaPageProps> = ({ onNavigate }) => {
   const {
-    patients,
+    visiblePatients,
+    tickets,
     activePatient,
     selectActivePatient,
     role,
@@ -31,9 +42,19 @@ export const JaminJagaPage: React.FC<JaminJagaPageProps> = ({ onNavigate }) => {
     easyMode,
   } = useJamin();
 
+  const patientTicket = useMemo(
+    () =>
+      [...tickets]
+        .filter((t) => t.patientId === activePatient.id)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0],
+    [tickets, activePatient.id]
+  );
+
   const tasks = activePatient.dataTasks;
   const confirmedCount = tasks.filter((t) => t.companionConfirmed).length;
   const daysToVisit = diffDays(currentDate, activePatient.nextVisitDate);
+  const urgency = getUrgencyLabel(daysToVisit);
+  const riskInfo = RISK_GROUP_INFO[activePatient.group];
 
   const openTaskDetail = (task: DataCorrectionTask) => {
     openDetail({
@@ -53,7 +74,7 @@ export const JaminJagaPage: React.FC<JaminJagaPageProps> = ({ onNavigate }) => {
       nextStep: task.companionConfirmed
         ? 'Tugas ini sudah lengkap dan segmen perisai menyala biru.'
         : task.patientReported
-          ? 'Ganti peran ke Pendamping atau Koordinator untuk mengonfirmasi tugas ini.'
+          ? 'Pendamping atau Koordinator perlu mengonfirmasi bahwa perbaikan data sudah tuntas.'
           : 'Pasien atau keluarga dapat menekan "Laporkan Selesai" bila langkah telah dikerjakan.',
       responsible: task.responsible,
       deadline: formatDateId(task.deadline),
@@ -61,9 +82,9 @@ export const JaminJagaPage: React.FC<JaminJagaPageProps> = ({ onNavigate }) => {
         {
           date: formatDateId(task.updatedAt),
           text: task.companionConfirmed
-            ? `Dikonfirmasi selesai oleh ${activePatient.companion}.`
+            ? `Dikonfirmasi selesai oleh ${activePatient.companion} (Pendamping).`
             : task.patientReported
-              ? 'Dilaporkan selesai oleh pasien.'
+              ? `Dilaporkan selesai oleh ${activePatient.nickname} (Pasien).`
               : 'Menunggu penyelesaian langkah.',
         },
       ],
@@ -72,7 +93,7 @@ export const JaminJagaPage: React.FC<JaminJagaPageProps> = ({ onNavigate }) => {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Header & Active Patient Selector */}
+      {/* Header & Active Patient Selector (hidden for Pasien) */}
       <section className="cmd-card p-6 flex flex-col gap-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -88,41 +109,58 @@ export const JaminJagaPage: React.FC<JaminJagaPageProps> = ({ onNavigate }) => {
               terputus lagi bulan depan.
             </p>
           </div>
-          <div className="cmd-subsurface p-3 min-w-[260px] flex flex-col gap-1.5">
-            <label
-              htmlFor="jaga-patient-select"
-              className="font-semibold text-primary dark:text-sky-glow flex items-center gap-2"
-            >
-              <Users className="w-4 h-4" aria-hidden="true" />
-              <span>Pilih Pasien</span>
-            </label>
-            <select
-              id="jaga-patient-select"
-              value={activePatient.id}
-              onChange={(e) => selectActivePatient(e.target.value)}
-              className="min-h-[48px] rounded-md border border-outline dark:border-sky-glow/30 bg-surface dark:bg-deep-space text-on-surface dark:text-white px-3 font-medium"
-            >
-              {patients.map((pt) => (
-                <option key={pt.id} value={pt.id}>
-                  {pt.nickname} — {pt.status.replace('_', ' ')} (
-                  {pt.dataTasks.filter((t) => t.companionConfirmed).length}/4 segmen)
-                </option>
-              ))}
-            </select>
-          </div>
+          {role !== 'pasien' && visiblePatients.length > 1 && (
+            <div className="cmd-subsurface p-3 min-w-[260px] flex flex-col gap-1.5">
+              <label
+                htmlFor="jaga-patient-select"
+                className="font-semibold text-primary dark:text-sky-glow flex items-center gap-2"
+              >
+                <Users className="w-4 h-4" aria-hidden="true" />
+                <span>Pilih Pasien</span>
+              </label>
+              <select
+                id="jaga-patient-select"
+                value={activePatient.id}
+                onChange={(e) => selectActivePatient(e.target.value)}
+                className="min-h-[48px] rounded-md border border-outline dark:border-sky-glow/30 bg-surface dark:bg-deep-space text-on-surface dark:text-white px-3 font-medium"
+              >
+                {visiblePatients.map((pt) => (
+                  <option key={pt.id} value={pt.id}>
+                    {pt.nickname} — {getInsuranceStatusLabel(pt.status)} (
+                    {pt.dataTasks.filter((t) => t.companionConfirmed).length}/4 segmen)
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="px-3.5 py-1.5 rounded-full bg-surface-container dark:bg-blue/40 text-primary dark:text-sky-glow font-semibold capitalize">
-            Status pasien: {activePatient.status.replace('_', ' ')}
+        {/* Separated Status Jaminan / Status Tiket / Risiko / Urgensi */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="px-3.5 py-1.5 rounded-full bg-surface-container dark:bg-blue/40 text-primary dark:text-sky-glow font-semibold">
+            Status Jaminan: {getInsuranceStatusLabel(activePatient.status)}
+          </span>
+          <span className="px-3.5 py-1.5 rounded-full bg-surface-container dark:bg-blue/30 text-primary dark:text-slate-100 font-semibold">
+            Status Tiket: {getTicketStatusLabel(patientTicket?.status)}
           </span>
           <span className="px-3.5 py-1.5 rounded-full bg-surface-warm dark:bg-amber-950/60 text-on-surface-warm dark:text-gold font-semibold">
-            Peran aktif: {role}
+            Risiko {riskInfo.label}: {riskInfo.essayDefinition}
           </span>
-          {confirmedCount === 4 && (
+          <span
+            className={`px-3.5 py-1.5 rounded-full font-semibold ${
+              urgency.tone === 'danger'
+                ? 'bg-error text-white'
+                : urgency.tone === 'warning'
+                  ? 'bg-warning-container text-on-warning-container'
+                  : 'bg-surface-container dark:bg-blue/40 text-primary dark:text-sky-glow'
+            }`}
+          >
+            Urgensi: {urgency.label}
+          </span>
+          {confirmedCount === 4 && activePatient.status === 'aktif' && (
             <span className="px-3.5 py-1.5 rounded-full bg-success-container text-on-success-container font-semibold inline-flex items-center gap-1.5">
               <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
-              <span>Seluruh tugas data selesai · Status Aktif!</span>
+              <span>Seluruh tugas data selesai · Selesai!</span>
             </span>
           )}
         </div>
@@ -130,7 +168,10 @@ export const JaminJagaPage: React.FC<JaminJagaPageProps> = ({ onNavigate }) => {
 
       {/* Main 4-Segment Shield + Task List */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <section className="lg:col-span-5 cmd-card p-6 flex flex-col items-center gap-4">
+        <section
+          data-demo-id="jaga-shield-section"
+          className="lg:col-span-5 cmd-card p-6 flex flex-col items-center gap-4"
+        >
           <h2 className="font-headline text-headline-md text-primary dark:text-white self-start">
             Perisai 4 Segmen Data
           </h2>
@@ -138,24 +179,20 @@ export const JaminJagaPage: React.FC<JaminJagaPageProps> = ({ onNavigate }) => {
           <div className="w-full cmd-subsurface p-4 flex items-center justify-between gap-3">
             <div>
               <span className="text-surface-muted dark:text-slate-300 block">
-                Kontrol berikutnya
+                Kontrol berikutnya ({riskInfo.recurrenceLabel})
               </span>
               <span className="font-headline text-headline-sm text-primary dark:text-white tabular-nums">
                 {formatDateId(activePatient.nextVisitDate)}
               </span>
             </div>
             <span
-              className={`px-3 py-1 rounded-full font-semibold tabular-nums ${
+              className={`px-3 py-1 rounded-full font-semibold tabular-nums shrink-0 ${
                 daysToVisit < 3
                   ? 'bg-error-container text-on-error-container'
                   : 'bg-surface-container dark:bg-blue/40 text-primary dark:text-sky-glow'
               }`}
             >
-              {daysToVisit < 0
-                ? `Lewat ${Math.abs(daysToVisit)}h`
-                : daysToVisit === 0
-                  ? 'Hari ini'
-                  : `${daysToVisit} hari lagi`}
+              {formatDaysCountdownId(daysToVisit)}
             </span>
           </div>
         </section>
@@ -251,12 +288,14 @@ export const JaminJagaPage: React.FC<JaminJagaPageProps> = ({ onNavigate }) => {
                           Konfirmasi Diperbaiki
                         </button>
                       )}
-                      {!task.companionConfirmed && role === 'pasien' && task.patientReported && (
-                        <span className="text-surface-muted dark:text-slate-300 inline-flex items-center gap-1.5">
-                          <Clock className="w-4 h-4" aria-hidden="true" />
-                          <span>Ganti ke peran Pendamping untuk konfirmasi</span>
-                        </span>
-                      )}
+                      {!task.companionConfirmed &&
+                        role === 'pasien' &&
+                        task.patientReported && (
+                          <span className="text-surface-muted dark:text-slate-300 inline-flex items-center gap-1.5">
+                            <Clock className="w-4 h-4" aria-hidden="true" />
+                            <span>Menunggu konfirmasi {activePatient.companion}</span>
+                          </span>
+                        )}
                     </div>
                   </div>
                 </div>
@@ -269,6 +308,7 @@ export const JaminJagaPage: React.FC<JaminJagaPageProps> = ({ onNavigate }) => {
       {/* Follow-up Messaging */}
       <MessagePanel
         patientId={activePatient.id}
+        ticketId={patientTicket?.id}
         title={`Koordinasi Perbaikan Data · ${activePatient.nickname}`}
       />
 
@@ -280,20 +320,31 @@ export const JaminJagaPage: React.FC<JaminJagaPageProps> = ({ onNavigate }) => {
               type="button"
               onClick={() =>
                 openDetail({
-                  title: 'Kalender Cek Ulang Berikutnya',
+                  title: 'Kalender Cek Ulang & Riwayat Kunjungan',
                   subtitle: activePatient.nickname,
-                  status: daysToVisit < 3 ? 'Mendesak' : 'Terjadwal',
-                  statusTone: daysToVisit < 3 ? 'danger' : 'info',
-                  meaning: 'Membiasakan cek status 3 hari sebelum kontrol mencegah kejutan di fasilitas kesehatan.',
+                  status: urgency.label,
+                  statusTone:
+                    urgency.tone === 'danger'
+                      ? 'danger'
+                      : urgency.tone === 'warning'
+                        ? 'warning'
+                        : 'info',
+                  meaning: `Jadwal berulang kelompok ${riskInfo.label}: ${riskInfo.recurrenceLabel}. Membiasakan cek status 3 hari sebelum kontrol mencegah kejutan di fasilitas kesehatan.`,
                   nextStep: 'Atur atau tunda jadwal di Alarm Berobat pada halaman JAMIN CEK.',
                   responsible: `Pasien & ${activePatient.companion}`,
                   deadline: formatDateId(activePatient.nextVisitDate),
-                  history: [
-                    {
-                      date: formatDateId(currentDate),
-                      text: `Tanggal kontrol berikutnya tercatat ${formatDateId(activePatient.nextVisitDate)}.`,
-                    },
-                  ],
+                  history:
+                    activePatient.visitHistory.length > 0
+                      ? activePatient.visitHistory.slice(0, 5).map((v) => ({
+                          date: formatDateId(v.date),
+                          text: `${v.time} WIB — ${v.note}`,
+                        }))
+                      : [
+                          {
+                            date: formatDateId(currentDate),
+                            text: `Belum ada kunjungan lampau. Kontrol berikutnya: ${formatDateId(activePatient.nextVisitDate)}.`,
+                          },
+                        ],
                   actionLabel: 'Buka JAMIN CEK',
                   onAction: () => onNavigate('jamin-cek'),
                 })
@@ -309,7 +360,8 @@ export const JaminJagaPage: React.FC<JaminJagaPageProps> = ({ onNavigate }) => {
               <p className="text-surface-muted dark:text-slate-200 leading-relaxed">
                 Jadwal cek ulang disarankan tiga hari sebelum kontrol pada{' '}
                 <strong>{formatDateId(activePatient.nextVisitDate)}</strong> pukul{' '}
-                <strong>{activePatient.nextVisitTime} WIB</strong>.
+                <strong>{activePatient.nextVisitTime} WIB</strong>. Tercatat{' '}
+                <strong>{activePatient.visitHistory.length}</strong> kunjungan lampau.
               </p>
             </button>
 

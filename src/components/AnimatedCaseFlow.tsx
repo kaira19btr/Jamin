@@ -9,7 +9,7 @@ interface AnimatedCaseFlowProps {
     rawCount: number;
     displayCount: string;
   }[];
-  topStage: BottleneckStageKey;
+  topStage: BottleneckStageKey | null;
   selectedStage: BottleneckStageKey | 'semua';
   onSelectStage: (stage: BottleneckStageKey) => void;
 }

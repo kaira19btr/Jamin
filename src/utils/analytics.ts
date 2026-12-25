@@ -1,10 +1,12 @@
 import {
+  ActiveBottleneckStageKey,
   BottleneckStageKey,
   DistrictKey,
   PatientRecord,
   TicketRecord,
 } from '../types';
-import { diffDays } from './dateUtils';
+import { diffDays, formatDecimalId } from './dateUtils';
+import { isTicketClosed } from './caseRules';
 
 export function maskSmallCount(count: number): string {
   if (count > 0 && count < 5) return '<5';
@@ -17,10 +19,32 @@ export const BOTTLENECK_LABELS: Record<BottleneckStageKey, string> = {
   keputusan: 'Menunggu keputusan',
   perbaikan: 'Perbaikan data',
   jaminan: 'Jaminan lain',
+  selesai: 'Selesai',
 };
+
+export const ACTIVE_STAGE_KEYS: ActiveBottleneckStageKey[] = [
+  'faskes',
+  'kelurahan',
+  'keputusan',
+  'perbaikan',
+  'jaminan',
+];
+
+/** Canonical stage that excludes active + 4/4 complete patients into 'selesai' */
+export function getEffectiveStage(p: PatientRecord): BottleneckStageKey {
+  const allConfirmed = p.dataTasks.every((t) => t.companionConfirmed);
+  if (p.status === 'aktif' && allConfirmed) {
+    return 'selesai';
+  }
+  if (p.status === 'aktif' && p.bottleneckStage === 'keputusan') {
+    return allConfirmed ? 'selesai' : 'perbaikan';
+  }
+  return p.bottleneckStage;
+}
 
 export interface AnalyticsSnapshot {
   totalPatients: number;
+  activeCompleteCount: number;
   knownBeforeVisitPct: number;
   knownCount: number;
   medianDaysToResolution: number;
@@ -31,16 +55,15 @@ export interface AnalyticsSnapshot {
   overdueTicketsCount: number;
   emergencyCount: number;
   bars: {
-    key: BottleneckStageKey;
+    key: ActiveBottleneckStageKey;
     label: string;
     rawCount: number;
     displayCount: string;
   }[];
-  topStage: BottleneckStageKey;
+  topStage: ActiveBottleneckStageKey | null;
   statusCounts: {
     aktif: number;
     nonaktif: number;
-    diproses: number;
     pulih: number;
     belum_cek: number;
   };
@@ -60,7 +83,7 @@ export function computeAnalytics(
 ): AnalyticsSnapshot {
   const scopedPatients = patients.filter((p) => {
     if (districtFilter !== 'semua' && p.district !== districtFilter) return false;
-    if (stageFilter !== 'semua' && p.bottleneckStage !== stageFilter) return false;
+    if (stageFilter !== 'semua' && getEffectiveStage(p) !== stageFilter) return false;
     return true;
   });
 
@@ -68,6 +91,10 @@ export function computeAnalytics(
   const scopedTickets = tickets.filter((t) => scopedPatientIds.has(t.patientId));
 
   const totalPatients = scopedPatients.length;
+  const activeCompleteCount = scopedPatients.filter(
+    (p) => getEffectiveStage(p) === 'selesai'
+  ).length;
+
   const knownCount = scopedPatients.filter(
     (p) => p.status !== 'belum_cek'
   ).length;
@@ -85,12 +112,10 @@ export function computeAnalytics(
   const statusCounts = {
     aktif: scopedPatients.filter((p) => p.status === 'aktif').length,
     nonaktif: scopedPatients.filter((p) => p.status === 'nonaktif').length,
-    diproses: scopedPatients.filter((p) => p.status === 'diproses').length,
     pulih: scopedPatients.filter((p) => p.status === 'pulih').length,
     belum_cek: scopedPatients.filter((p) => p.status === 'belum_cek').length,
   };
 
-  // Median days from ticket createdAt to decision date or currentDate
   const durations = scopedTickets
     .map((t) => {
       const end = t.decision?.decidedAt ?? currentDate;
@@ -107,9 +132,7 @@ export function computeAnalytics(
         : durations[mid];
   }
 
-  const openTickets = scopedTickets.filter(
-    (t) => t.status === 'terbuka' || t.status === 'diproses'
-  );
+  const openTickets = scopedTickets.filter((t) => !isTicketClosed(t));
   const overdueTicketsCount = openTickets.filter(
     (t) => diffDays(currentDate, t.deadline) < 0
   ).length;
@@ -117,20 +140,17 @@ export function computeAnalytics(
     (p) => diffDays(currentDate, p.nextVisitDate) < 3
   ).length;
 
-  // Compute stage counts across all district-filtered patients so clicking a bar highlights clearly
-  const districtPatients = patients.filter(
-    (p) => districtFilter === 'semua' || p.district === districtFilter
+  // Exclude active + 4/4 complete ('selesai') from ALL bottleneck counts & Fokus Tugas
+  const districtBottleneckPatients = patients.filter(
+    (p) =>
+      (districtFilter === 'semua' || p.district === districtFilter) &&
+      getEffectiveStage(p) !== 'selesai'
   );
-  const stageKeys: BottleneckStageKey[] = [
-    'faskes',
-    'kelurahan',
-    'keputusan',
-    'perbaikan',
-    'jaminan',
-  ];
 
-  const bars = stageKeys.map((key) => {
-    const rawCount = districtPatients.filter((p) => p.bottleneckStage === key).length;
+  const bars = ACTIVE_STAGE_KEYS.map((key) => {
+    const rawCount = districtBottleneckPatients.filter(
+      (p) => getEffectiveStage(p) === key
+    ).length;
     return {
       key,
       label: BOTTLENECK_LABELS[key],
@@ -139,10 +159,11 @@ export function computeAnalytics(
     };
   });
 
-  const sortedBars = [...bars].sort((a, b) => b.rawCount - a.rawCount);
-  const topStage = sortedBars[0]?.key ?? 'kelurahan';
+  const sortedBars = [...bars]
+    .filter((b) => b.rawCount > 0)
+    .sort((a, b) => b.rawCount - a.rawCount);
+  const topStage = sortedBars[0]?.key ?? null;
 
-  // Derive 6-month trend curve ending at current live percentages
   const baseOffsets = [
     { label: 'Okt', dk: -14, dp: -16 },
     { label: 'Nov', dk: -11, dp: -12 },
@@ -160,6 +181,7 @@ export function computeAnalytics(
 
   return {
     totalPatients,
+    activeCompleteCount,
     knownBeforeVisitPct,
     knownCount,
     medianDaysToResolution,
@@ -180,25 +202,35 @@ export function downloadAnalyticsCsv(
   analytics: AnalyticsSnapshot,
   districtLabel: string,
   stageLabel: string,
-  currentDateLabel: string
+  currentDateLabel: string,
+  anonymousCases: {
+    caseCode: string;
+    district: string;
+    group: string;
+    status: string;
+    stage: string;
+    inactiveText: string;
+    daysToVisitText: string;
+  }[]
 ) {
   const rows: string[][] = [
     ['Laporan', 'Ringkasan Peta Hambatan - JAMIN (Prototipe Ilustrasi)'],
     ['Tanggal Simulasi', currentDateLabel],
     ['Wilayah', districtLabel],
     ['Filter Tahap', stageLabel],
-    ['Catatan Privasi', 'Tanpa identitas pasien. Jumlah di bawah 5 disamarkan sebagai <5.'],
+    ['Catatan Privasi', 'Tanpa nama panggilan maupun identitas pasien. Jumlah 1 sampai 4 disamarkan sebagai <5.'],
     [''],
     ['Indikator', 'Nilai'],
-    ['Total Pasien (Terfilter)', maskSmallCount(analytics.totalPatients)],
+    ['Total Kasus (Terfilter)', maskSmallCount(analytics.totalPatients)],
+    ['Aktif & Data Lengkap (Dikecualikan dari Hambatan)', maskSmallCount(analytics.activeCompleteCount)],
     ['Tahu sebelum berobat (%)', `${analytics.knownBeforeVisitPct}%`],
-    ['Median menuju kepastian', `${analytics.medianDaysToResolution} hari`],
+    ['Median menuju kepastian', `${formatDecimalId(analytics.medianDaysToResolution, 0)} hari`],
     ['Data selesai diperbaiki (%)', `${analytics.dataCompletedPct}%`],
     ['Tiket terbuka', maskSmallCount(analytics.openTicketsCount)],
     ['Tiket lewat tenggat', maskSmallCount(analytics.overdueTicketsCount)],
     ['Pelanggaran data', '0'],
     [''],
-    ['Tahap Hambatan', 'Jumlah Kasus'],
+    ['Tahap Hambatan (Tidak Termasuk Selesai)', 'Jumlah Kasus'],
     ...analytics.bars.map((b) => [b.label, b.displayCount]),
     [''],
     ['Bulan', 'Tahu sebelum berobat (%)', 'Data selesai diperbaiki (%)'],
@@ -206,6 +238,17 @@ export function downloadAnalyticsCsv(
       m.label,
       `${m.tahuPct}%`,
       `${m.perbaikanPct}%`,
+    ]),
+    [''],
+    ['Kode Kasus Anonim', 'Wilayah', 'Kelompok Risiko', 'Status Jaminan', 'Tahap', 'Lama Nonaktif', 'Jadwal Terapi'],
+    ...anonymousCases.map((c) => [
+      c.caseCode,
+      c.district,
+      c.group,
+      c.status,
+      c.stage,
+      c.inactiveText,
+      c.daysToVisitText,
     ]),
   ];
 
@@ -219,7 +262,7 @@ export function downloadAnalyticsCsv(
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'jamin-peta-hambatan.csv';
+  link.download = 'jamin-peta-hambatan-anonim.csv';
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

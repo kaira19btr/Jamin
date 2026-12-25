@@ -7,8 +7,10 @@ import {
   Download,
   FileCheck2,
   Gavel,
+  Lock,
   Phone,
   ShieldCheck,
+  UserPlus,
   XCircle,
 } from 'lucide-react';
 import { useJamin } from '../context/JaminContext';
@@ -16,8 +18,20 @@ import { PageRoute, RouteEvaluation, RouteId } from '../types';
 import { RouteMap } from '../components/RouteMap';
 import { MessagePanel } from '../components/MessagePanel';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { evaluateRoutes } from '../utils/caseRules';
-import { diffDays, formatDateId } from '../utils/dateUtils';
+import {
+  RISK_GROUP_INFO,
+  evaluateRoutes,
+  getApprovalReadiness,
+  getInsuranceStatusLabel,
+  getTicketStatusLabel,
+  getUrgencyLabel,
+  isTicketClosed,
+} from '../utils/caseRules';
+import {
+  diffDays,
+  formatDateId,
+  formatDaysCountdownId,
+} from '../utils/dateUtils';
 import { downloadTicketPdf } from '../utils/pdfExport';
 
 interface JaminUrusPageProps {
@@ -33,24 +47,42 @@ const PROGRESS_STAGES = [
 
 export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
   const {
-    patients,
-    tickets,
+    visiblePatients,
+    visibleTickets,
+    activePatient,
     activeTicket,
     selectActiveTicket,
     currentDate,
     role,
     toggleChecklistItem,
+    advanceTicketStage,
     requestCallPendamping,
+    requestCoordinatorHelp,
     recordDecision,
     openDetail,
     setEmergencyOpen,
     easyMode,
   } = useJamin();
 
-  const currentTicket = activeTicket ?? tickets[0];
+  const sortedTickets = useMemo(() => {
+    return [...visibleTickets].sort((a, b) => {
+      const aClosed = isTicketClosed(a) ? 1 : 0;
+      const bClosed = isTicketClosed(b) ? 1 : 0;
+      if (aClosed !== bClosed) return aClosed - bClosed;
+      return diffDays(currentDate, a.deadline) - diffDays(currentDate, b.deadline);
+    });
+  }, [visibleTickets, currentDate]);
+
+  const currentTicket =
+    (activeTicket && visibleTickets.some((t) => t.id === activeTicket.id)
+      ? activeTicket
+      : sortedTickets[0]) ?? undefined;
+
   const currentPatient = useMemo(
-    () => patients.find((p) => p.id === currentTicket?.patientId) ?? patients[0],
-    [patients, currentTicket]
+    () =>
+      visiblePatients.find((p) => p.id === currentTicket?.patientId) ??
+      activePatient,
+    [visiblePatients, currentTicket, activePatient]
   );
 
   const evaluation = useMemo(
@@ -58,11 +90,18 @@ export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
     [currentPatient, currentDate, currentTicket]
   );
 
+  const readiness = useMemo(
+    () => getApprovalReadiness(currentTicket),
+    [currentTicket]
+  );
+
   const [selectedRouteId, setSelectedRouteId] = useState<RouteId>('A');
   const [decisionOpen, setDecisionOpen] = useState(false);
   const [decisionOutcome, setDecisionOutcome] = useState<'disetujui' | 'ditolak'>('disetujui');
   const [decisionNote, setDecisionNote] = useState('');
+  const [decisionError, setDecisionError] = useState<string | null>(null);
   const [callBanner, setCallBanner] = useState(false);
+  const [requestBanner, setRequestBanner] = useState(false);
 
   if (!currentTicket) {
     return (
@@ -70,8 +109,9 @@ export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
         <h1 className="font-headline text-headline-lg text-primary dark:text-white">
           Belum ada tiket pendampingan
         </h1>
-        <p className="text-surface-muted dark:text-slate-200">
-          Laporkan status nonaktif di JAMIN CEK untuk membuat tiket baru secara otomatis.
+        <p className="text-surface-muted dark:text-slate-200 max-w-xl">
+          Laporkan status nonaktif di JAMIN CEK untuk membuat tiket baru secara otomatis
+          dan membuka evaluasi jalur A sampai D.
         </p>
         <button
           type="button"
@@ -85,14 +125,16 @@ export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
   }
 
   const daysRemaining = diffDays(currentDate, currentTicket.deadline);
-  const isOverdue =
-    (currentTicket.status === 'terbuka' || currentTicket.status === 'diproses') &&
-    daysRemaining < 0;
-  const isClosed =
-    currentTicket.status === 'ditutup_disetujui' ||
-    currentTicket.status === 'ditutup_ditolak';
+  const isClosed = isTicketClosed(currentTicket);
+  const isOverdue = !isClosed && daysRemaining < 0;
+  const urgency = getUrgencyLabel(evaluation.daysUntilVisit);
+  const riskInfo = RISK_GROUP_INFO[currentPatient.group];
 
   const currentStageIndex = PROGRESS_STAGES.indexOf(currentTicket.currentStage);
+  const stage3Done =
+    currentTicket.currentStage === 'Usulkan' ||
+    currentTicket.currentStage === 'Selesaikan' ||
+    isClosed;
 
   const handleSelectRoute = (route: RouteEvaluation) => {
     setSelectedRouteId(route.id);
@@ -103,15 +145,20 @@ export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
       statusTone:
         route.id === 'D' && route.active
           ? 'danger'
-          : route.active
-            ? 'success'
-            : route.statusLabel === 'Ditolak'
-              ? 'danger'
-              : 'info',
+          : route.statusLabel === 'Perlu diperiksa pendamping'
+            ? 'warning'
+            : route.active || route.statusLabel === 'Selesai'
+              ? 'success'
+              : route.statusLabel === 'Ditolak'
+                ? 'danger'
+                : 'info',
       meaning: `${route.description} Alasan aturan: ${route.reason}`,
-      nextStep: route.active
-        ? `Jalankan koordinasi Jalur ${route.id} bersama ${currentTicket.companion} dan lengkapi daftar periksa berkas.`
-        : 'Jalur ini tidak aktif saat ini. Pantau jalur lain yang berstatus Aktif.',
+      nextStep:
+        route.statusLabel === 'Perlu diperiksa pendamping'
+          ? 'Pendamping perlu memeriksa tanggal mulai nonaktif dan riwayat reaktivasi bersama keluarga.'
+          : route.active
+            ? `Jalankan koordinasi Jalur ${route.id} bersama ${currentTicket.companion} dan lengkapi daftar periksa berkas.`
+            : 'Jalur ini tidak aktif saat ini. Pantau jalur lain yang berstatus Aktif.',
       responsible: currentTicket.companion,
       deadline: formatDateId(currentTicket.deadline),
       history: currentTicket.activities.slice(-4).map((a) => ({
@@ -125,7 +172,12 @@ export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
     evaluation.routes.find((r) => r.id === selectedRouteId) ?? evaluation.routes[0];
 
   const handleConfirmDecision = () => {
-    recordDecision(currentTicket.id, decisionOutcome, decisionNote);
+    const res = recordDecision(currentTicket.id, decisionOutcome, decisionNote);
+    if (!res.ok) {
+      setDecisionError(res.error ?? 'Keputusan belum dapat dicatat.');
+      return;
+    }
+    setDecisionError(null);
     setDecisionNote('');
     setDecisionOpen(false);
   };
@@ -133,6 +185,11 @@ export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
   const handleCall = () => {
     requestCallPendamping(currentTicket.id);
     setCallBanner(true);
+  };
+
+  const handleRequestKoordinator = () => {
+    requestCoordinatorHelp(currentTicket.id);
+    setRequestBanner(true);
   };
 
   const handleDownloadPdf = () => {
@@ -167,7 +224,7 @@ export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
         </button>
       </section>
 
-      {/* Ticket Header + Selector */}
+      {/* Ticket Header + Selector (hidden for Pasien) */}
       <section className="cmd-card p-6 flex flex-col gap-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex flex-col gap-1">
@@ -177,38 +234,57 @@ export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
             <h1 className="font-display text-display-md text-primary dark:text-white">
               Tiket {currentTicket.id} · {currentPatient.nickname}
             </h1>
-            <p className="text-surface-muted dark:text-slate-200">
-              {currentPatient.district} · Kelompok {currentPatient.group.toUpperCase()} ·
-              Pendamping: <strong>{currentTicket.companion}</strong> · Nonaktif:{' '}
-              <strong>{evaluation.inactiveMonths} bulan</strong>
+            <p className="text-surface-muted dark:text-slate-200 leading-relaxed">
+              {currentPatient.district} · Pendamping:{' '}
+              <strong>{currentTicket.companion}</strong> · Lama nonaktif:{' '}
+              <strong>{evaluation.inactiveLabel}</strong>
+            </p>
+            <p className="text-surface-muted dark:text-slate-300">
+              Risiko <strong>{riskInfo.label}</strong>: {riskInfo.essayDefinition}.
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
-            <label htmlFor="urus-ticket-select" className="sr-only">
-              Pilih tiket pendampingan
-            </label>
-            <select
-              id="urus-ticket-select"
-              value={currentTicket.id}
-              onChange={(e) => {
-                selectActiveTicket(e.target.value);
-                setCallBanner(false);
-              }}
-              className="min-h-[48px] rounded-md border border-outline dark:border-sky-glow/30 bg-surface dark:bg-deep-space text-on-surface dark:text-white px-3 font-medium"
-            >
-              {tickets.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.id} — {t.patientNickname} ({t.status.replace('_', ' ')})
-                </option>
-              ))}
-            </select>
-          </div>
+          {role !== 'pasien' && sortedTickets.length > 1 && (
+            <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+              <label htmlFor="urus-ticket-select" className="sr-only">
+                Pilih tiket pendampingan
+              </label>
+              <select
+                id="urus-ticket-select"
+                value={currentTicket.id}
+                onChange={(e) => {
+                  selectActiveTicket(e.target.value);
+                  setCallBanner(false);
+                  setRequestBanner(false);
+                  setDecisionError(null);
+                }}
+                className="min-h-[48px] rounded-md border border-outline dark:border-sky-glow/30 bg-surface dark:bg-deep-space text-on-surface dark:text-white px-3 font-medium"
+              >
+                {sortedTickets.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.id} — {t.patientNickname} ({getTicketStatusLabel(t.status)})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
-        {/* Status Badges & Action Buttons */}
+        {/* Two Separate Status Labels + Urgency + Action Buttons */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-outline-variant dark:border-sky-glow/20">
           <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`px-3.5 py-1.5 rounded-full font-semibold ${
+                currentPatient.status === 'aktif' || currentPatient.status === 'pulih'
+                  ? 'bg-success-container text-on-success-container'
+                  : currentPatient.status === 'nonaktif'
+                    ? 'bg-error-container text-on-error-container'
+                    : 'bg-surface-container dark:bg-blue/40 text-primary dark:text-sky-glow'
+              }`}
+            >
+              Status Jaminan: {getInsuranceStatusLabel(currentPatient.status)}
+            </span>
+
             <span
               className={`px-3.5 py-1.5 rounded-full font-semibold ${
                 currentTicket.status === 'ditutup_disetujui'
@@ -220,22 +296,21 @@ export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
                       : 'bg-surface-container dark:bg-blue/40 text-primary dark:text-sky-glow'
               }`}
             >
-              {currentTicket.status === 'ditutup_disetujui'
-                ? 'Ditutup · Disetujui (Simulasi)'
-                : currentTicket.status === 'ditutup_ditolak'
-                  ? 'Ditutup · Ditolak (Simulasi)'
-                  : isOverdue
-                    ? `Lewat tenggat (${Math.abs(daysRemaining)} hari)`
-                    : currentTicket.status === 'diproses'
-                      ? 'Sedang diproses'
-                      : 'Tiket terbuka'}
+              Status Tiket: {getTicketStatusLabel(currentTicket.status)}
+              {isOverdue ? ` (${formatDaysCountdownId(daysRemaining)})` : ''}
             </span>
-            {evaluation.isUrgentVisit && (
-              <span className="px-3.5 py-1.5 rounded-full bg-error text-white font-semibold inline-flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4" aria-hidden="true" />
-                <span>Jadwal kontrol &lt; 3 hari</span>
-              </span>
-            )}
+
+            <span
+              className={`px-3.5 py-1.5 rounded-full font-semibold ${
+                urgency.tone === 'danger'
+                  ? 'bg-error text-white'
+                  : urgency.tone === 'warning'
+                    ? 'bg-warning-container text-on-warning-container'
+                    : 'bg-surface-container dark:bg-blue/40 text-primary dark:text-sky-glow'
+              }`}
+            >
+              Urgensi: {urgency.label}
+            </span>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -267,15 +342,26 @@ export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
           </div>
         )}
 
+        {requestBanner && (
+          <div className="cmd-subsurface p-4 flex items-center gap-2 text-primary dark:text-gold font-semibold">
+            <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <span>
+              Permintaan keputusan telah dikirim ke Koordinator untuk tiket {currentTicket.id}.
+            </span>
+          </div>
+        )}
+
         {/* Continuation after approval */}
         {currentTicket.status === 'ditutup_disetujui' && (
           <div className="rounded-xl bg-success-container text-on-success-container p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <p className="font-semibold">
-                Simulasi keputusan: Disetujui. Status {currentPatient.nickname} kini Pulih.
+                Simulasi keputusan: Disetujui. Jalur A Selesai, Jalur B Dilanjutkan di JAGA,
+                dan Jalur C Tidak diperlukan.
               </p>
               <p>
-                Lanjutkan perbaikan data di JAMIN JAGA hingga pendamping mengonfirmasi.
+                Status jaminan {currentPatient.nickname} kini Pulih. Selesaikan 4 tugas
+                perbaikan data di JAMIN JAGA hingga dikonfirmasi pendamping.
               </p>
             </div>
             <button
@@ -312,76 +398,24 @@ export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* Simulasi Keputusan Card */}
-      <section className="cmd-card p-6 flex flex-col gap-4 border-2 border-gold/50">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-full bg-gold text-dark-navy flex items-center justify-center shrink-0">
-              <Gavel className="w-6 h-6" aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="font-headline text-headline-md text-primary dark:text-white">
-                Simulasi keputusan
-              </h2>
-              <p className="text-surface-muted dark:text-slate-200">
-                Tiket hanya ditutup setelah keputusan dicatat. Saat ini berperan sebagai{' '}
-                <strong className="capitalize">{role}</strong>.
-              </p>
-            </div>
-          </div>
-          {isClosed && (
-            <span className="px-4 py-1.5 rounded-full bg-surface-container dark:bg-blue/40 text-primary dark:text-gold font-semibold">
-              Sudah diputuskan
-            </span>
-          )}
-        </div>
-
-        {currentTicket.decision ? (
-          <div className="cmd-subsurface p-4 flex flex-col gap-1">
-            <span className="font-semibold text-primary dark:text-gold">
-              Hasil: {currentTicket.decision.outcome.toUpperCase()} ·{' '}
-              {formatDateId(currentTicket.decision.decidedAt)} (
-              {currentTicket.decision.decidedBy})
-            </span>
-            <p className="text-on-surface dark:text-slate-100">
-              {currentTicket.decision.note}
-            </p>
-          </div>
-        ) : (
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setDecisionOutcome('disetujui');
-                setDecisionOpen(true);
-              }}
-              className="min-h-[48px] px-5 py-2.5 rounded-md bg-success text-white font-semibold inline-flex items-center gap-2 cursor-pointer hover:brightness-110"
-            >
-              <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
-              <span>Setujui (Simulasi keputusan)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setDecisionOutcome('ditolak');
-                setDecisionOpen(true);
-              }}
-              className="min-h-[48px] px-5 py-2.5 rounded-md bg-error text-white font-semibold inline-flex items-center gap-2 cursor-pointer hover:brightness-110"
-            >
-              <XCircle className="w-5 h-5" aria-hidden="true" />
-              <span>Tolak Jalur A &amp; Buka Jalur C</span>
-            </button>
-          </div>
-        )}
-      </section>
-
       {/* Progress Tracker + Document Checklist */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {!easyMode && (
           <section className="cmd-card p-6 flex flex-col gap-4">
-            <h2 className="font-headline text-headline-md text-primary dark:text-white">
-              Tahap Pengerjaan Tiket
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-headline text-headline-md text-primary dark:text-white">
+                Tahap Pengerjaan Tiket
+              </h2>
+              {role !== 'pasien' && !isClosed && !stage3Done && (
+                <button
+                  type="button"
+                  onClick={() => advanceTicketStage(currentTicket.id, 'Usulkan')}
+                  className="min-h-[48px] px-4 py-2 cmd-btn-gold cursor-pointer"
+                >
+                  Tandai Tahap 3: Usulkan
+                </button>
+              )}
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {PROGRESS_STAGES.map((stage, idx) => {
                 const done = idx < currentStageIndex || isClosed;
@@ -398,7 +432,7 @@ export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
                         statusTone: done ? 'success' : active ? 'gold' : 'info',
                         meaning: `Tahapan "${stage}" memastikan dokumen lengkap dan jalur yang tepat dijalankan sebelum jadwal kontrol.`,
                         nextStep: active
-                          ? 'Lengkapi daftar periksa berkas lalu catat Simulasi keputusan.'
+                          ? 'Lengkapi daftar periksa berkas dan tandai Tahap 3 ("Usulkan") sebelum Koordinator mencatat keputusan.'
                           : 'Ikuti urutan tahap bersama Pendamping Muda.',
                         responsible: currentTicket.companion,
                         deadline: formatDateId(currentTicket.deadline),
@@ -430,9 +464,15 @@ export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
         )}
 
         {/* Document Checklist (No Upload!) */}
-        <section className="cmd-card p-6 flex flex-col gap-4">
+        <section
+          data-demo-id="ticket-checklist-section"
+          className="cmd-card p-6 flex flex-col gap-4"
+        >
           <div className="flex items-center gap-3">
-            <FileCheck2 className="w-6 h-6 text-secondary-dark dark:text-gold" aria-hidden="true" />
+            <FileCheck2
+              className="w-6 h-6 text-secondary-dark dark:text-gold"
+              aria-hidden="true"
+            />
             <div>
               <h2 className="font-headline text-headline-md text-primary dark:text-white">
                 Daftar Periksa Berkas (Tanpa Unggah)
@@ -450,6 +490,7 @@ export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
                   <input
                     type="checkbox"
                     checked={item.checked}
+                    disabled={isClosed}
                     onChange={() => toggleChecklistItem(currentTicket.id, item.id)}
                     className="w-5 h-5 accent-gold shrink-0"
                   />
@@ -468,6 +509,139 @@ export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
           </ul>
         </section>
       </div>
+
+      {/* Simulasi Keputusan Card — Role-Gated & Readiness-Guarded */}
+      <section
+        data-demo-id="decision-section"
+        className="cmd-card p-6 flex flex-col gap-4 border-2 border-gold/50"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-full bg-gold text-dark-navy flex items-center justify-center shrink-0">
+              <Gavel className="w-6 h-6" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="font-headline text-headline-md text-primary dark:text-white">
+                Simulasi keputusan
+              </h2>
+              <p className="text-surface-muted dark:text-slate-200">
+                Hanya <strong>Koordinator</strong> yang dapat mencatat keputusan.
+                Saat ini berperan sebagai <strong className="capitalize">{role}</strong>.
+              </p>
+            </div>
+          </div>
+          {isClosed && (
+            <span className="px-4 py-1.5 rounded-full bg-surface-container dark:bg-blue/40 text-primary dark:text-gold font-semibold">
+              Sudah diputuskan
+            </span>
+          )}
+        </div>
+
+        {currentTicket.decision ? (
+          <div className="cmd-subsurface p-4 flex flex-col gap-1">
+            <span className="font-semibold text-primary dark:text-gold">
+              Hasil: {currentTicket.decision.outcome.toUpperCase()} ·{' '}
+              {formatDateId(currentTicket.decision.decidedAt)} (
+              {currentTicket.decision.decidedBy})
+            </span>
+            <p className="text-on-surface dark:text-slate-100">
+              {currentTicket.decision.note}
+            </p>
+          </div>
+        ) : role === 'pasien' ? (
+          <div className="cmd-subsurface p-4 flex items-start gap-3">
+            <Lock className="w-5 h-5 text-sky-glow shrink-0 mt-1" aria-hidden="true" />
+            <div className="flex flex-col gap-1">
+              <span className="font-semibold text-primary dark:text-white">
+                Menunggu hasil keputusan Koordinator
+              </span>
+              <p className="text-surface-muted dark:text-slate-200">
+                Peran Pasien hanya melihat hasil keputusan. Pendamping menyiapkan berkas,
+                lalu Koordinator mencatat Simulasi keputusan setelah syarat lengkap.
+              </p>
+            </div>
+          </div>
+        ) : role === 'pendamping' ? (
+          <div className="flex flex-col gap-3">
+            {!readiness.ready && (
+              <div className="cmd-card-warm p-4 flex flex-col gap-2">
+                <span className="font-semibold text-on-surface-warm dark:text-gold">
+                  Syarat sebelum diajukan ke Koordinator:
+                </span>
+                <ul className="list-disc pl-5 text-on-surface-warm dark:text-amber-100 flex flex-col gap-1">
+                  {readiness.missing.map((m) => (
+                    <li key={m}>{m}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-3">
+              {!stage3Done && (
+                <button
+                  type="button"
+                  onClick={() => advanceTicketStage(currentTicket.id, 'Usulkan')}
+                  className="min-h-[48px] px-5 py-2.5 rounded-md border border-gold text-primary dark:text-gold font-semibold cursor-pointer"
+                >
+                  Tandai Tahap 3: Usulkan
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleRequestKoordinator}
+                className="min-h-[48px] px-5 py-2.5 cmd-btn-gold inline-flex items-center gap-2 cursor-pointer"
+              >
+                <UserPlus className="w-5 h-5" aria-hidden="true" />
+                <span>Minta Keputusan Koordinator</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {!readiness.ready && (
+              <div className="cmd-card-warm p-4 flex flex-col gap-2">
+                <span className="font-semibold text-on-surface-warm dark:text-gold">
+                  Tombol Setujui belum aktif karena hal berikut belum lengkap:
+                </span>
+                <ul className="list-disc pl-5 text-on-surface-warm dark:text-amber-100 flex flex-col gap-1">
+                  {readiness.missing.map((m) => (
+                    <li key={m}>{m}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {decisionError && (
+              <p className="font-semibold text-error">{decisionError}</p>
+            )}
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                disabled={!readiness.ready}
+                onClick={() => {
+                  setDecisionOutcome('disetujui');
+                  setDecisionError(null);
+                  setDecisionOpen(true);
+                }}
+                className="min-h-[48px] px-5 py-2.5 rounded-md bg-success text-white font-semibold inline-flex items-center gap-2 cursor-pointer hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed"
+              >
+                <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
+                <span>Setujui (Simulasi keputusan)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDecisionOutcome('ditolak');
+                  setDecisionError(null);
+                  setDecisionOpen(true);
+                }}
+                className="min-h-[48px] px-5 py-2.5 rounded-md bg-error text-white font-semibold inline-flex items-center gap-2 cursor-pointer hover:brightness-110"
+              >
+                <XCircle className="w-5 h-5" aria-hidden="true" />
+                <span>Tolak Jalur A &amp; Buka Jalur C</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* Messages Synced Across Roles */}
       <MessagePanel
@@ -545,9 +719,12 @@ export const JaminUrusPage: React.FC<JaminUrusPageProps> = ({ onNavigate }) => {
       >
         <p className="text-on-surface leading-relaxed">
           {decisionOutcome === 'disetujui'
-            ? `Tiket ${currentTicket.id} akan ditutup sebagai Disetujui (Simulasi keputusan). Status ${currentPatient.nickname} berubah menjadi Pulih dan dilanjutkan ke JAMIN JAGA hingga pendamping mengonfirmasi perbaikan data.`
+            ? `Tiket ${currentTicket.id} akan ditutup sebagai Disetujui (Simulasi keputusan). Jalur A menjadi Selesai, Jalur B dilanjutkan di JAMIN JAGA, dan Jalur C tidak diperlukan.`
             : `Jalur A untuk ${currentTicket.id} akan dicatat Ditolak (Simulasi keputusan). Jalur C (Jaminan lain) akan langsung terbuka otomatis.`}
         </p>
+        {decisionError && (
+          <p className="font-semibold text-error">{decisionError}</p>
+        )}
         <div className="flex flex-col gap-1">
           <label htmlFor="decision-note" className="font-semibold text-primary">
             Catatan singkat (opsional)
